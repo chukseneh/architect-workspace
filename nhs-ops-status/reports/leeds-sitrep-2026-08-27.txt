@@ -1,0 +1,8 @@
+NHS Trust Situation Report
+Trust: Leeds General Infirmary
+Date: 2026-08-27
+
+A&E wait time: 142 minutes
+Bed occupancy: 91%
+Ambulance handover delay: 18 minutes
+Notes: Stable, within normal winter-pressure range for this trust.

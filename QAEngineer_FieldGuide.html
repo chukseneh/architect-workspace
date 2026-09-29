@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>QA Engineer Field Guide</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cherry:#FB2832; --berry:#367895; --leaf:#5BA63C; --amber:#E8920C;
+  --ink:#1A1A1A; --muted:#6B6B6B; --border:#E4E4E3; --surface:#FFFFFF; --surface-alt:#F8F8F7;
+  --font-body:'Roboto',system-ui,Arial,sans-serif; --font-mono:'Roboto Mono','Consolas',monospace;
+  --header-h:64px;
+}
+:root:not([data-theme="light"]){ }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --cherry:#FF5960; --berry:#5EA9C4; --leaf:#8AC759; --amber:#E8920C;
+    --ink:#F2F2F1; --muted:#A6A6A5; --border:#2A2A2A; --surface:#161616; --surface-alt:#0F0F0F;
+  }
+}
+:root[data-theme="dark"]{
+  --cherry:#FF5960; --berry:#5EA9C4; --leaf:#8AC759; --amber:#E8920C;
+  --ink:#F2F2F1; --muted:#A6A6A5; --border:#2A2A2A; --surface:#161616; --surface-alt:#0F0F0F;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{margin:0;background:var(--surface-alt);color:var(--ink);font-family:var(--font-body);line-height:1.55;font-size:15px;}
+h1,h2,h3,h4{font-family:var(--font-body);font-weight:700;color:var(--berry);line-height:1.25;}
+code, .mono, .doc-control, table.data, .kicker, .tag{font-family:var(--font-mono);}
+a{color:var(--berry);}
+p{margin:0.6em 0;}
+.no-print{}
+button{font-family:var(--font-body);cursor:pointer;}
+
+/* ---------- Header ---------- */
+header.topbar{
+  position:sticky;top:0;z-index:50;height:var(--header-h);display:flex;align-items:center;gap:16px;
+  background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;
+}
+header.topbar .logo{height:38px;width:auto;display:block;}
+header.topbar .brandtext{display:flex;flex-direction:column;line-height:1.1;}
+header.topbar .brandtext strong{font-size:15px;color:var(--ink);}
+header.topbar .brandtext span{font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;}
+.searchwrap{flex:1;max-width:560px;margin-left:auto;position:relative;}
+.searchwrap input{
+  width:100%;padding:10px 14px 10px 38px;border-radius:8px;border:1px solid var(--border);
+  background:var(--surface-alt);color:var(--ink);font-size:14px;outline:none;
+}
+.searchwrap input:focus{border-color:var(--berry);box-shadow:0 0 0 3px rgba(54,120,149,.15);}
+.searchwrap .icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;}
+.searchwrap .searchcount{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);}
+.themebtn{border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);border-radius:8px;padding:8px 12px;font-size:12px;}
+
+/* ---------- Shell ---------- */
+.shell{display:flex;max-width:1500px;margin:0 auto;align-items:flex-start;}
+nav.sidebar{
+  width:280px;flex:0 0 280px;position:sticky;top:var(--header-h);max-height:calc(100vh - var(--header-h));
+  overflow-y:auto;padding:20px 12px 60px 20px;border-right:1px solid var(--border);
+}
+nav.sidebar .navgroup{margin-bottom:18px;}
+nav.sidebar .navgroup-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin:0 0 6px 8px;}
+nav.sidebar ul{list-style:none;margin:0;padding:0;}
+nav.sidebar li{margin:1px 0;}
+nav.sidebar a{
+  display:block;padding:7px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:13.5px;
+  border-left:3px solid transparent;
+}
+nav.sidebar a:hover{background:var(--surface);}
+nav.sidebar a.active{background:var(--surface);border-left-color:var(--cherry);color:var(--berry);font-weight:500;}
+nav.sidebar li.navhidden{display:none;}
+nav.sidebar .docnum{color:var(--muted);margin-right:4px;}
+
+main{flex:1;min-width:0;padding:28px 40px 100px;max-width:1180px;}
+main section{scroll-margin-top:calc(var(--header-h) + 14px);margin-bottom:56px;}
+main section.searchdim{opacity:.25;}
+main section.matched{outline:2px solid var(--amber);outline-offset:6px;border-radius:10px;}
+
+.eyebrow{color:var(--cherry);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;}
+section h2{font-size:24px;margin:0 0 6px;border-bottom:1px solid var(--border);padding-bottom:10px;}
+section h3{font-size:17px;color:var(--ink);margin:22px 0 8px;}
+section h3.accent{color:var(--berry);}
+.lede{color:var(--muted);font-size:15px;margin-bottom:18px;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin:14px 0;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr;}}
+
+.callout{border-radius:8px;padding:14px 16px;margin:16px 0;border:1px solid var(--border);border-left:4px solid var(--berry);background:var(--surface);}
+.callout.good{border-left-color:var(--leaf);}
+.callout.bad{border-left-color:var(--cherry);}
+.callout.warn{border-left-color:var(--amber);}
+.callout .calltitle{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;}
+.callout.good .calltitle{color:var(--leaf);}
+.callout.bad .calltitle{color:var(--cherry);}
+.callout.warn .calltitle{color:var(--amber);}
+.callout.info .calltitle{color:var(--berry);}
+
+table.data{width:100%;border-collapse:collapse;font-size:12.5px;margin:14px 0;}
+table.data caption{caption-side:top;text-align:left;font-family:var(--font-body);font-weight:700;color:var(--berry);margin-bottom:6px;font-size:13.5px;}
+table.data th, table.data td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;}
+table.data thead th{background:var(--berry);color:#fff;font-family:var(--font-body);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.03em;}
+table.data tbody tr:nth-child(even){background:var(--surface-alt);}
+table.data tbody tr:hover{background:rgba(54,120,149,.08);}
+.tablewrap{overflow-x:auto;border-radius:8px;}
+
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
+.tag-critical{background:rgba(251,40,50,.12);color:var(--cherry);}
+.tag-high{background:rgba(232,146,12,.14);color:var(--amber);}
+.tag-medium{background:rgba(54,120,149,.14);color:var(--berry);}
+.tag-low{background:rgba(91,166,60,.14);color:var(--leaf);}
+.tag-open{background:rgba(251,40,50,.12);color:var(--cherry);}
+.tag-fixed{background:rgba(232,146,12,.14);color:var(--amber);}
+.tag-verified{background:rgba(91,166,60,.14);color:var(--leaf);}
+.tag-approved{background:rgba(91,166,60,.14);color:var(--leaf);}
+.tag-pos{background:rgba(91,166,60,.14);color:var(--leaf);}
+.tag-neg{background:rgba(251,40,50,.12);color:var(--cherry);}
+.tag-bnd{background:rgba(232,146,12,.14);color:var(--amber);}
+.tag-idem{background:rgba(54,120,149,.14);color:var(--berry);}
+.tag-nfr{background:#e9e9e8;color:var(--muted);}
+
+.kpirow{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0;}
+@media(max-width:900px){.kpirow{grid-template-columns:repeat(2,1fr);}}
+.kpitile{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;border-top:4px solid var(--berry);}
+.kpitile.cherry{border-top-color:var(--cherry);}
+.kpitile.leaf{border-top-color:var(--leaf);}
+.kpitile.amber{border-top-color:var(--amber);}
+.kpitile .kpival{font-size:28px;font-weight:900;color:var(--ink);}
+.kpitile .kpilabel{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-top:2px;}
+.kpitile .kpisub{font-size:11.5px;color:var(--muted);margin-top:6px;}
+
+svg.diagram, svg.chart{width:100%;height:auto;display:block;margin:8px 0;background:var(--surface);border:1px solid var(--border);border-radius:10px;}
+.svgcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:-4px;margin-bottom:8px;}
+
+/* ---------- Document shells ---------- */
+.doc-shell{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:0;overflow:hidden;}
+.doc-toolbar{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--border);background:var(--surface-alt);}
+.doc-toolbar h2{border:none;margin:0;padding:0;font-size:20px;}
+.doc-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.doc-actions button{border-radius:7px;padding:8px 14px;font-size:12.5px;font-weight:700;border:1px solid transparent;}
+.btn-primary{background:var(--cherry);color:#fff;}
+.btn-primary:hover{opacity:.9;}
+.btn-secondary{background:transparent;border:1px solid var(--berry)!important;color:var(--berry);}
+.btn-secondary:hover{background:rgba(54,120,149,.08);}
+.btn-tertiary{background:transparent;border:1px solid var(--border)!important;color:var(--ink);}
+
+.doc-cover{display:flex;align-items:center;gap:22px;padding:30px 32px 10px;}
+.doc-logo{height:38px;width:auto;}
+.doc-kicker{color:var(--cherry);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin:0 0 4px;}
+.doc-cover h1{font-size:30px;margin:0 0 4px;color:var(--ink);}
+.doc-sub{color:var(--muted);font-size:14px;margin:0;}
+
+table.doc-control{width:calc(100% - 64px);margin:14px 32px 4px;border-collapse:collapse;font-size:12px;}
+table.doc-control th{background:var(--surface-alt);color:var(--muted);text-transform:uppercase;letter-spacing:.03em;font-weight:700;width:12%;padding:8px 10px;border:1px solid var(--border);text-align:left;}
+table.doc-control td{padding:8px 10px;border:1px solid var(--border);width:38%;}
+
+.doc-body{padding:6px 32px 10px;}
+.doc-body h3{color:var(--berry);border-bottom:1px solid var(--border);padding-bottom:6px;margin-top:26px;}
+
+table.doc-signoff{width:calc(100% - 64px);margin:22px 32px;border-collapse:collapse;font-size:12.5px;}
+table.doc-signoff th{background:var(--berry);color:#fff;padding:9px 10px;text-align:left;}
+table.doc-signoff td{padding:16px 10px;border:1px solid var(--border);}
+.doc-footer{border-top:1px solid var(--border);background:var(--surface-alt);color:var(--muted);font-size:11px;padding:12px 32px;display:flex;justify-content:space-between;}
+
+/* ---------- Ask assistant ---------- */
+.ask-shell{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;}
+.ask-input-row{display:flex;gap:10px;}
+.ask-input-row input{flex:1;padding:12px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);font-size:14px;}
+.ask-input-row button{background:var(--cherry);color:#fff;border:none;border-radius:8px;padding:0 20px;font-weight:700;font-size:13px;}
+.ask-chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px;}
+.ask-chip{border:1px solid var(--border);background:var(--surface-alt);border-radius:20px;padding:6px 12px;font-size:12px;color:var(--muted);}
+.ask-chip:hover{border-color:var(--berry);color:var(--berry);}
+.ask-answer{margin-top:16px;border-radius:8px;border:1px solid var(--border);border-left:4px solid var(--leaf);background:var(--surface-alt);padding:14px 16px;display:none;}
+.ask-answer.show{display:block;}
+.ask-answer .aq{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px;}
+.ask-answer .aa{font-size:14.5px;color:var(--ink);}
+.ask-answer .ajump{display:inline-block;margin-top:8px;font-size:12px;}
+
+footer.sitefoot{border-top:1px solid var(--border);padding:30px 40px;color:var(--muted);font-size:12px;text-align:center;}
+footer.sitefoot img{height:22px;vertical-align:middle;margin-right:8px;opacity:.8;}
+
+@media print{
+  header.topbar,nav.sidebar,footer.sitefoot,#ask,.no-print{display:none!important;}
+  main{padding:0;max-width:100%;}
+  .shell{display:block;max-width:100%;}
+  body{background:#fff;}
+  main > section{display:none;margin:0;}
+  .doc-shell{border:none;}
+  body[data-print-target] main > section.print-target{display:block!important;}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <img class="logo" alt="Colaberry" src="data:image/png;base64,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">
+  <div class="brandtext"><strong>Colaberry</strong><span>Enterprise AI Leadership Accelerator</span></div>
+  <div class="searchwrap">
+    <span class="icon">&#128269;</span>
+    <input id="searchbox" type="text" placeholder="Search the guide  (e.g. &quot;idempotency&quot;, &quot;RTM&quot;, &quot;ship decision&quot;)" autocomplete="off">
+    <span class="searchcount" id="searchcount"></span>
+  </div>
+  <button class="themebtn no-print" id="themetoggle" type="button">Dark mode</button>
+</header>
+<div class="shell">
+<nav class="sidebar" id="sidebar">
+  <div class="navgroup">
+    <div class="navgroup-title">Orientation</div>
+    <ul>
+      <li><a href="#welcome" data-kw="start welcome overview field guide qa architect">Start Here</a></li>
+      <li><a href="#initiative" data-kw="carepath ai trustline health network initiative example scenario">The Example Initiative</a></li>
+    </ul>
+  </div>
+  <div class="navgroup">
+    <div class="navgroup-title">The 20% to Know</div>
+    <ul>
+      <li><a href="#why-qa" data-kw="why qa exists purpose deterministic probabilistic">Why QA Exists</a></li>
+      <li><a href="#pyramid" data-kw="testing pyramid unit integration e2e automation ratio">The Testing Pyramid</a></li>
+      <li><a href="#strategy-vs-plan" data-kw="test strategy vs plan vs cases difference">Strategy vs Plan vs Cases</a></li>
+      <li><a href="#func-nonfunc" data-kw="functional non-functional performance security accessibility usability">Functional vs Non-Functional</a></li>
+      <li><a href="#gwt" data-kw="given when then acceptance criteria bdd gherkin">Given / When / Then</a></li>
+      <li><a href="#case-types" data-kw="positive negative boundary idempotency test case types">Positive, Negative, Boundary, Idempotency</a></li>
+      <li><a href="#traceability" data-kw="traceability coverage requirement orphan test">Traceability &amp; Coverage</a></li>
+      <li><a href="#severity-priority" data-kw="severity vs priority defect bug critical p1">Severity vs Priority</a></li>
+      <li><a href="#regression-exploratory" data-kw="regression exploratory testing session based">Regression &amp; Exploratory</a></li>
+      <li><a href="#shift-left" data-kw="shift left testing early ci cd pipeline">Shift-Left Testing</a></li>
+      <li><a href="#good-vs-bad" data-kw="good testing bad testing anti patterns flaky">Good vs Bad Testing</a></li>
+      <li><a href="#kpis" data-kw="kpi metrics defect density leakage mttr automation ratio pass rate">QA KPIs</a></li>
+      <li><a href="#architect-lens" data-kw="architect review lens checklist evaluate approve ai generated tests">The Architect's Review Lens</a></li>
+    </ul>
+  </div>
+  <div class="navgroup">
+    <div class="navgroup-title">The Deliverables</div>
+    <ul>
+      <li><a href="#doc-strategy" data-kw="test strategy document carepath">1. Test Strategy</a></li>
+      <li><a href="#doc-plan" data-kw="test plan document schedule resources environments">2. Test Plan</a></li>
+      <li><a href="#doc-cases" data-kw="test cases acceptance tests given when then table">3. Test Cases</a></li>
+      <li><a href="#doc-rtm" data-kw="requirements traceability matrix rtm">4. Traceability Matrix</a></li>
+      <li><a href="#doc-defect" data-kw="defect bug report template worked example def-001 duplicate notification">5. Defect Report + Example</a></li>
+      <li><a href="#doc-summary" data-kw="test summary report ship no-ship recommendation">6. Test Summary Report</a></li>
+      <li><a href="#doc-coverage" data-kw="coverage matrix component requirement type">7. Coverage Matrix</a></li>
+    </ul>
+  </div>
+  <div class="navgroup">
+    <div class="navgroup-title">Interactive</div>
+    <ul>
+      <li><a href="#ask" data-kw="ask assistant question answer help">Ask the Guide</a></li>
+    </ul>
+  </div>
+</nav>
+<main id="maincontent">
+
+<section id="welcome">
+  <div class="eyebrow">QA Engineer Field Guide</div>
+  <h2>Start Here</h2>
+  <p class="lede">You are training to become an AI Solution Architect. You will never be the one clicking through test scripts &mdash; but you will be the one who signs off on the ship decision, and the one who has to know when an AI-generated test suite is quietly lying to you. This guide is the 20% of quality assurance that lets you <strong>direct, evaluate, and approve</strong> AI-generated tests and quality evidence with confidence.</p>
+  <div class="grid3">
+    <div class="card">
+      <h3 class="accent" style="margin-top:0;">What this guide teaches</h3>
+      <p style="font-size:13.5px;">The vocabulary and judgment calls of QA &mdash; strategy vs. plan vs. cases, the testing pyramid, acceptance criteria, coverage, severity vs. priority &mdash; taught through one concrete, worked example.</p>
+    </div>
+    <div class="card">
+      <h3 class="accent" style="margin-top:0;">What it is not</h3>
+      <p style="font-size:13.5px;">Not a QA engineer's handbook. You will not be writing Selenium scripts. You are learning enough to tell a strong test suite from a weak one, and a defensible ship decision from a hopeful one.</p>
+    </div>
+    <div class="card">
+      <h3 class="accent" style="margin-top:0;">How to use it</h3>
+      <p style="font-size:13.5px;">Read the teaching sections top to bottom once. After that, use the search box or <a href="#ask">Ask the Guide</a> to jump straight to what you need &mdash; every document below is downloadable and print-ready on its own.</p>
+    </div>
+  </div>
+  <div class="callout info">
+    <div class="calltitle">How this guide is organized</div>
+    <div>Sections 1&ndash;13 in the sidebar teach the discipline. Documents 1&ndash;7 are the actual deliverables an AI coding agent would hand you for review on a real initiative &mdash; each is a complete, styled, sign-off-ready artifact, not a summary.</div>
+  </div>
+</section>
+
+<section id="initiative">
+  <div class="eyebrow">Worked Example &middot; Healthcare</div>
+  <h2>The Initiative: CarePath AI</h2>
+  <p class="lede">Every document in this guide is written against one real, believable initiative so you can see how the QA discipline actually behaves under a concrete scenario &mdash; not as abstract advice.</p>
+  <div class="card">
+    <h3 style="margin-top:0;">Trustline Health Network</h3>
+    <p>Trustline Health Network is a fictional NHS-style trust operating three acute hospitals and two community clinics. Like most trusts, its hardest daily operational problem is not clinical &mdash; it is <em>flow</em>: patients who are medically ready to leave are stuck in beds, wards fill past safe capacity with no warning, and coordinators find out about both problems too late to act.</p>
+    <h3>CarePath AI</h3>
+    <p>CarePath AI is Trustline's AI-powered clinical operations module, built to give ward staff and bed managers a 24&ndash;72 hour head start. It has two core capabilities:</p>
+    <table class="data">
+      <thead><tr><th style="width:26%;">Capability</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Discharge Readiness Predictor</strong></td><td>Scores every admitted inpatient (0&ndash;100) once every 24 hours on likelihood of safe discharge within 24&ndash;48 hours, flags blockers (pending transport, medication reconciliation, social care package), and notifies the ward's discharge coordinator once a patient crosses the "Ready to Plan" threshold.</td></tr>
+        <tr><td><strong>Bed Pressure Forecaster</strong></td><td>Forecasts ward-level bed occupancy 24/48/72 hours ahead with a confidence interval, and triggers a Surge Protocol Recommendation when any ward's forecast occupancy crosses 92%.</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px;">Both features write every AI-generated recommendation to an audit log with a rationale and model version, run nightly as a batch job, and sit behind role-based access control because the underlying data is patient-identifiable (PHI).</p>
+  </div>
+  <div class="callout warn">
+    <div class="calltitle">Why this example was chosen</div>
+    <div>Healthcare operations gives us everything the 20% needs to teach: numeric non-functional targets (latency, uptime), a real security boundary (PHI/RBAC), a batch job that must be idempotent by law of physics (nightly re-runs happen), and a ship decision with real stakes if it is wrong. Every document below (Test Strategy through Coverage Matrix) is built against this single initiative.</div>
+  </div>
+</section>
+
+<section id="why-qa">
+  <div class="eyebrow">The 20% to Know</div>
+  <h2>Why QA Exists</h2>
+  <p class="lede">LLMs are probabilistic. Production systems must be deterministic. QA is the discipline that closes that gap &mdash; it is how a team converts "the AI seems to work" into "we can prove, with evidence, what this system does and does not do."</p>
+  <div class="grid2">
+    <div class="callout bad">
+      <div class="calltitle">Without QA</div>
+      <div>CarePath AI ships, a nightly batch retry silently double-fires "Ready to Plan" alerts, ward coordinators start ignoring the notification channel within a week, and the one alert that mattered gets lost in the noise. Nobody finds out until a discharge is missed.</div>
+    </div>
+    <div class="callout good">
+      <div class="calltitle">With QA</div>
+      <div>An idempotency test (<a href="#doc-cases">TC-009</a>) catches the duplicate-notification defect in staging. It is logged, triaged, fixed, and re-verified before the feature touches a real ward &mdash; with a paper trail an auditor or a coroner's inquest could follow.</div>
+    </div>
+  </div>
+  <p>As an architect, you do not write these tests. You need enough fluency to read a test artifact &mdash; strategy, plan, cases, defects, summary &mdash; and know whether it actually proves what it claims to prove, or just looks like it does.</p>
+</section>
+
+<section id="pyramid">
+  <h2>The Testing Pyramid</h2>
+  <p class="lede">Not all tests are equal in cost. The pyramid is a budget: most of your confidence should come from many fast, cheap tests near the bottom, with only a thin layer of slow, expensive, end-to-end tests at the top.</p>
+  <svg class="diagram" viewBox="0 0 480 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Testing pyramid diagram: 70 percent unit tests, 20 percent integration tests, 10 percent end-to-end tests">
+    <polygon points="240,25 179.5,95 300.5,95" fill="var(--cherry)" opacity="0.92"/>
+    <polygon points="179.5,95 300.5,95 360.9,165 119.1,165" fill="var(--berry)" opacity="0.92"/>
+    <polygon points="119.1,165 360.9,165 430,245 50,245" fill="var(--leaf)" opacity="0.92"/>
+    <text x="240" y="66" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="Roboto">E2E</text>
+    <text x="240" y="134" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" font-family="Roboto">Integration</text>
+    <text x="240" y="210" text-anchor="middle" fill="#fff" font-size="13" font-weight="700" font-family="Roboto">Unit</text>
+    <text x="440" y="70" font-size="12" font-family="Roboto Mono" fill="var(--cherry)" font-weight="700">10% &mdash; slow, brittle, real browser</text>
+    <text x="440" y="70" font-size="12" font-family="Roboto Mono" fill="var(--cherry)" font-weight="700">&#8592;</text>
+    <text x="10" y="95" font-size="11" font-family="Roboto Mono" fill="var(--cherry)" text-anchor="start"></text>
+    <line x1="365" y1="60" x2="308" y2="60" stroke="var(--cherry)" stroke-width="1.5"/>
+    <text x="368" y="64" font-size="11" font-family="Roboto Mono" fill="var(--cherry)">10% &mdash; E2E: slow, real browser</text>
+    <line x1="380" y1="130" x2="315" y2="130" stroke="var(--berry)" stroke-width="1.5"/>
+    <text x="383" y="134" font-size="11" font-family="Roboto Mono" fill="var(--berry)">20% &mdash; Integration: DB, mock APIs</text>
+    <line x1="400" y1="205" x2="345" y2="205" stroke="var(--leaf)" stroke-width="1.5"/>
+    <text x="403" y="209" font-size="11" font-family="Roboto Mono" fill="var(--leaf)">70% &mdash; Unit: pure logic, mocked I/O</text>
+  </svg>
+  <div class="svgcaption">Target distribution used across every CarePath AI test deliverable in this guide.</div>
+  <table class="data">
+    <thead><tr><th>Tier</th><th>Target Share</th><th>CarePath AI example</th><th>Speed</th></tr></thead>
+    <tbody>
+      <tr><td>Unit</td><td>~70%</td><td>Discharge score threshold logic (score &ge;80 &rarr; "Ready to Plan")</td><td>Milliseconds</td></tr>
+      <tr><td>Integration</td><td>~20%</td><td>Scoring service writes to the dev sandbox DB and the notification service reads it back</td><td>Seconds</td></tr>
+      <tr><td>End-to-End</td><td>~10%</td><td>Playwright walk: coordinator logs in, sees the Ready to Plan flag, opens the patient record</td><td>Tens of seconds</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <div class="calltitle">Architect's red flag</div>
+    <div>An AI-generated test suite that is mostly E2E tests (an <em>inverted</em> pyramid) is a process violation, not just inefficient &mdash; it is slow to run, flaky under CI, and expensive to maintain. If an agent hands you 40 Playwright specs and 3 unit tests, push back before you approve it.</div>
+  </div>
+</section>
+
+<section id="strategy-vs-plan">
+  <h2>Strategy vs. Plan vs. Cases</h2>
+  <p class="lede">These three words are used interchangeably by people who haven't shipped anything. They are not the same document, and an AI agent that hands you one when you asked for another has skipped a step.</p>
+  <table class="data">
+    <thead><tr><th style="width:14%;">Document</th><th>Answers</th><th>Lives for</th><th>CarePath AI example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Test Strategy</strong></td><td>How will we approach quality on this program, in general?</td><td>The whole program / release train</td><td>"We use risk-based prioritization; PHI-adjacent features get unit + integration + E2E; automation ratio target is 70%."</td></tr>
+      <tr><td><strong>Test Plan</strong></td><td>What, specifically, are we testing this cycle, with what resources, by when?</td><td>One release / sprint</td><td>"v1.4.0 tests the Discharge Predictor and Bed Forecaster across staging, entry/exit criteria below, code freeze 2026-08-10."</td></tr>
+      <tr><td><strong>Test Cases</strong></td><td>What exact steps prove one specific behavior works?</td><td>One requirement / scenario</td><td>"TC-013: Given a ward forecast of exactly 92% occupancy, when the forecast job runs, then a Surge Protocol Recommendation is created."</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="calltitle">The relationship</div>
+    <div>Strategy is the constitution. The Plan is this release's law under that constitution. Test Cases are the individual rulings. If a Test Case contradicts the Strategy (say, an untested critical-severity path), that's not a cases problem &mdash; it's a plan that didn't inherit from the strategy correctly.</div>
+  </div>
+</section>
+
+<section id="func-nonfunc">
+  <h2>Functional vs. Non-Functional Testing</h2>
+  <p class="lede">Functional testing asks "does it do the right thing." Non-functional testing asks "does it keep doing the right thing under real-world conditions." AI-generated suites are heavily biased toward the former &mdash; this is the gap you'll catch most often.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="margin-top:0;" class="accent">Functional</h3>
+      <ul style="font-size:13.5px;padding-left:18px;">
+        <li>Discharge score computed correctly for a given input</li>
+        <li>Surge Protocol recommendation created at the right threshold</li>
+        <li>Correct role sees the correct data</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;" class="accent">Non-Functional</h3>
+      <ul style="font-size:13.5px;padding-left:18px;">
+        <li><strong>Performance:</strong> dashboard P95 latency &le;2000ms at 500 concurrent users</li>
+        <li><strong>Security:</strong> PHI encrypted at rest (AES-256) and in transit (TLS 1.2+)</li>
+        <li><strong>Accessibility:</strong> WCAG 2.1 AA, contrast ratio &ge;4.5:1</li>
+        <li><strong>Resilience:</strong> graceful fallback within 5 minutes if the scoring service is down</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout warn">
+    <div class="calltitle">Architect's red flag</div>
+    <div>"Performance is good" is not a test. "P95 latency &le;2000ms under 500 concurrent users" is a test. Every non-functional requirement you approve must carry a number. If it doesn't, send it back.</div>
+  </div>
+</section>
+
+<section id="gwt">
+  <h2>Given / When / Then Acceptance Tests</h2>
+  <p class="lede">Given/When/Then (Gherkin-style) is the format that keeps a test readable by a clinician, a QA engineer, and an AI agent all at once &mdash; because it forces state, action, and outcome into three separate, checkable sentences.</p>
+  <div class="card">
+    <table class="data" style="margin:0;">
+      <tbody>
+        <tr><td style="width:14%;"><strong>Given</strong></td><td>the starting state / preconditions</td><td class="mono">A patient in Ward 4B has a Discharge Readiness Score of 79</td></tr>
+        <tr><td><strong>When</strong></td><td>the action or trigger</td><td class="mono">the nightly scoring batch runs</td></tr>
+        <tr><td><strong>Then</strong></td><td>the expected, checkable outcome</td><td class="mono">the patient is NOT flagged "Ready to Plan" (boundary just below the 80 threshold)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>This is exactly the shape of <a href="#doc-cases">TC-004</a> in the Test Cases document below. Every test case in this guide is written this way on purpose &mdash; if an AI agent hands you a test case that isn't, ask for the rewrite; it's a five-second fix that prevents ambiguity later.</p>
+</section>
+
+<section id="case-types">
+  <h2>Positive, Negative, Boundary, Idempotency</h2>
+  <p class="lede">A "complete" test suite is not one with a lot of tests &mdash; it's one that has all four of these for every meaningful requirement. Miss any one and you have a known, specific blind spot.</p>
+  <div class="grid2">
+    <div class="callout good">
+      <div class="calltitle">Positive (happy path)</div>
+      <div>The documented usage works as specified. <span class="mono">TC-003: score of exactly 80 flags "Ready to Plan."</span></div>
+    </div>
+    <div class="callout bad">
+      <div class="calltitle">Negative</div>
+      <div>Malformed input, wrong permissions, missing dependency. <span class="mono">TC-016: a ward clerk cannot view full clinical notes via the API.</span></div>
+    </div>
+    <div class="callout warn">
+      <div class="calltitle">Boundary</div>
+      <div>Off-by-one, exact thresholds, empty/max inputs. <span class="mono">TC-014: 91.9% occupancy does NOT trigger Surge Protocol; 92.0% does.</span></div>
+    </div>
+    <div class="callout info">
+      <div class="calltitle">Idempotency</div>
+      <div>Running the same operation twice must not double-charge, double-email, or double-create. <span class="mono">TC-009: re-running the nightly batch after a partial failure sends the notification exactly once.</span></div>
+    </div>
+  </div>
+  <div class="callout bad">
+    <div class="calltitle">This is not theoretical</div>
+    <div>The worked defect in this guide (<a href="#doc-defect">DEF-001</a>) is exactly a missing idempotency test: a batch retry after a DB timeout sent duplicate "Ready to Plan" alerts to ward coordinators. It is Critical severity because repeated false alarms train staff to ignore the channel &mdash; a patient-safety-adjacent failure mode, not a cosmetic bug.</div>
+  </div>
+</section>
+
+<section id="traceability">
+  <h2>Traceability &amp; Coverage</h2>
+  <p class="lede">Traceability is the bidirectional link between "what we promised" and "what we proved." Coverage is how much of that promise is actually backed by a passing test.</p>
+  <ul style="font-size:14px;">
+    <li><strong>Requirement &rarr; Test:</strong> every requirement has at least one test case. No orphan requirements.</li>
+    <li><strong>Test &rarr; Requirement:</strong> every test case traces back to a requirement. No orphan tests (tests that exist for no documented reason, and quietly rot when nobody remembers why they're there).</li>
+    <li><strong>Coverage %:</strong> not "how many tests do we have" but "what fraction of requirements have a <em>passing</em> test," broken down by test type (functional, negative, boundary, idempotency, non-functional).</li>
+  </ul>
+  <div class="callout warn">
+    <div class="calltitle">Architect's red flag</div>
+    <div>A Requirements Traceability Matrix (RTM) with a blank "Test Case ID" column next to any requirement is not "in progress" &mdash; it is a gap you should refuse to ship past without a documented reason. See <a href="#doc-rtm">Document 4</a> for the real one.</div>
+  </div>
+</section>
+
+<section id="severity-priority">
+  <h2>Severity vs. Priority</h2>
+  <p class="lede">These are two independent axes, not synonyms. Confusing them is the single most common defect-triage mistake, and "every defect is Critical" is the tell that nobody actually applied either axis.</p>
+  <table class="data">
+    <thead><tr><th style="width:16%;"></th><th>Question it answers</th><th>Set by</th><th>Example where they diverge</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Severity</strong></td><td>How bad is the impact, technically, if this happens?</td><td>QA / engineering, based on observed behavior</td><td>DEF-009 (RBAC over-exposure) &mdash; High severity: real PHI exposure risk</td></tr>
+      <tr><td><strong>Priority</strong></td><td>How urgently should we fix it, given the business context?</td><td>Product / architect, based on business context</td><td>DEF-009 is also P1 &mdash; fix before anything else ships, because it's a compliance boundary, even though only one role is affected</td></tr>
+    </tbody>
+  </table>
+  <p>A cosmetic bug on the CEO's dashboard can be Low severity but P1 priority (fix it before the demo). A backend calculation error nobody will notice for months can be High severity but P3 priority (fix it, but not this sprint). Both axes are required on every defect &mdash; see <a href="#doc-defect">Document 5</a>.</p>
+</section>
+
+<section id="regression-exploratory">
+  <h2>Regression &amp; Exploratory Testing</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="margin-top:0;" class="accent">Regression Testing</h3>
+      <p style="font-size:13.5px;">Re-running previously-passing tests after a change, to prove you didn't break what already worked. Scripted, repeatable, automatable &mdash; this is most of the value of the unit/integration layers of the pyramid. Every fix in the Defect Report (Document 5) ships with a regression test that reproduces the original break.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;" class="accent">Exploratory Testing</h3>
+      <p style="font-size:13.5px;">Unscripted, skilled investigation &mdash; a human (or an AI agent explicitly told to "try to break this") probing the system with no predetermined script, looking for the failure mode nobody thought to write a case for. This is how DEF-004 (dashboard latency under load) and DEF-011 (CSV export encoding) were first found in this program.</p>
+    </div>
+  </div>
+</section>
+
+<section id="shift-left">
+  <h2>Shift-Left Testing</h2>
+  <p class="lede">The later a defect is caught, the more it costs. Shift-left means moving quality checks as early as possible in the lifecycle &mdash; ideally before code exists at all.</p>
+  <table class="data">
+    <thead><tr><th>Stage</th><th>Shift-left activity</th></tr></thead>
+    <tbody>
+      <tr><td>Requirement</td><td>Write the acceptance criteria (Given/When/Then) before the story is estimated &mdash; if you can't write it, the requirement isn't ready.</td></tr>
+      <tr><td>Design</td><td>Review the Test Strategy and RTM skeleton before a line of code is written.</td></tr>
+      <tr><td>Build</td><td>Unit tests land in the same commit as the logic they test, not after.</td></tr>
+      <tr><td>CI</td><td>Every PR runs the full unit + integration suite automatically; a broken build blocks merge, not deploy.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout good">
+    <div class="calltitle">Why this matters to an architect</div>
+    <div>Shift-left is why you review the Test Strategy and Test Plan <em>before</em> approving a build, not after. Catching "there's no idempotency test planned for the batch job" at the plan stage costs you a comment. Catching it after DEF-001 reaches staging costs a Critical defect, a delayed release, and a coordinator who's now ignoring your alerts.</div>
+  </div>
+</section>
+
+<section id="good-vs-bad">
+  <h2>Good Testing vs. Bad Testing</h2>
+  <p class="lede">Volume of tests is not a quality signal. Here is what separates a suite that earns your sign-off from one that just looks busy.</p>
+  <table class="data">
+    <thead><tr><th>Signal</th><th class="tag-pos" style="color:var(--leaf);">Good Testing</th><th style="color:var(--cherry);">Bad Testing</th></tr></thead>
+    <tbody>
+      <tr><td>Coverage</td><td>Every requirement has &ge;1 test; every test traces to a requirement</td><td>Lots of tests for the easy parts, none for the risky parts</td></tr>
+      <tr><td>Case mix</td><td>Positive + negative + boundary + idempotency for anything that matters</td><td>Happy-path only, dressed up as "comprehensive"</td></tr>
+      <tr><td>Non-functional</td><td>Numeric, measurable targets ("P95 &le;2000ms")</td><td>Vague assertions ("should be fast," "should be secure")</td></tr>
+      <tr><td>Defect data</td><td>Distinct severity and priority, evidence attached, root cause named</td><td>Everything is "Critical," no reproduction steps</td></tr>
+      <tr><td>Assertions</td><td>Check the actual outcome the requirement promised</td><td>Check that the code ran without throwing (tautological)</td></tr>
+      <tr><td>Independence</td><td>Tests don't depend on execution order or leftover state from a prior test</td><td>Test 12 only passes if Test 11 ran first and left data behind</td></tr>
+      <tr><td>Determinism</td><td>Same input, same result, every run</td><td>Flaky &mdash; passes 8/10 runs, gets re-run until green, root cause never found</td></tr>
+      <tr><td>Ship recommendation</td><td>Explicit ship / no-ship, backed by cited evidence</td><td>"Testing complete" with no verdict, forcing you to guess</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="kpis">
+  <h2>QA KPIs</h2>
+  <p class="lede">These are the numbers that let you monitor quality as a trend, not just a one-time gate. Formulas below use Trustline's own program figures as a live example — the same figures appear in <a href="#doc-summary">Document 6</a>.</p>
+  <div class="kpirow">
+    <div class="kpitile leaf">
+      <div class="kpival">100%</div>
+      <div class="kpilabel">Requirement Coverage</div>
+      <div class="kpisub">12 / 12 requirements have &ge;1 test</div>
+    </div>
+    <div class="kpitile berry">
+      <div class="kpival">82.6%</div>
+      <div class="kpilabel">Test Pass Rate</div>
+      <div class="kpisub">19 passed / 23 executed</div>
+    </div>
+    <div class="kpitile amber">
+      <div class="kpival">70%</div>
+      <div class="kpilabel">Automation Ratio</div>
+      <div class="kpisub">16 of 23 cases automated</div>
+    </div>
+    <div class="kpitile cherry">
+      <div class="kpival">2</div>
+      <div class="kpilabel">Open Critical/High Defects</div>
+      <div class="kpisub">DEF-001, DEF-004 &mdash; blocking full ship</div>
+    </div>
+  </div>
+  <table class="data">
+    <thead><tr><th style="width:22%;">KPI</th><th>Formula</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td>Requirement coverage</td><td class="mono">reqs with &ge;1 passing test / total reqs</td><td>Are we testing the whole promise, or just the easy parts?</td></tr>
+      <tr><td>Defect density</td><td class="mono">defects found / size unit (KLOC or story points)</td><td>Is this component riskier than the rest of the system?</td></tr>
+      <tr><td>Defect leakage rate</td><td class="mono">defects found in production / (found in test + found in production)</td><td>Is testing catching problems before customers do?</td></tr>
+      <tr><td>Test pass rate</td><td class="mono">passed / executed</td><td>Health of the current build, at a glance</td></tr>
+      <tr><td>Automation ratio</td><td class="mono">automated cases / total cases</td><td>Are we building a suite that scales, or one that requires a human every regression cycle?</td></tr>
+      <tr><td>Mean time to detect / resolve</td><td class="mono">avg(detected_at &minus; introduced_at) / avg(resolved_at &minus; detected_at)</td><td>How fast is the feedback loop, end to end?</td></tr>
+      <tr><td>Flaky test rate</td><td class="mono">tests with inconsistent results / total automated tests</td><td>Is the suite trustworthy, or does it get re-run until it agrees with you?</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="architect-lens">
+  <h2>The Architect's Review Lens</h2>
+  <p class="lede">This is the checklist you actually use. When an AI agent hands you a test artifact, run it through these ten questions before you approve anything.</p>
+  <div class="card">
+    <ol style="font-size:14px;padding-left:20px;line-height:1.9;">
+      <li>Does <strong>every requirement</strong> have at least one linked test case, with no gaps in the traceability matrix?</li>
+      <li>Does every test case that matters have <strong>positive, negative, boundary, and idempotency</strong> variants &mdash; not just the happy path?</li>
+      <li>Do non-functional requirements (performance, security, accessibility) carry a <strong>specific number</strong>, not an adjective?</li>
+      <li>Does every defect carry <strong>both</strong> severity and priority, with a stated reason they might differ?</li>
+      <li>Is the automated : manual and unit : integration : E2E mix close to the target pyramid, or inverted?</li>
+      <li>Does the Test Summary Report end in an <strong>explicit ship / no-ship recommendation</strong>, cited against real evidence?</li>
+      <li>Are there any "orphan" tests &mdash; tests that exist but don't trace to any requirement, suggesting scope drift?</li>
+      <li>Is at least one failure path documented per feature &mdash; what happens when the dependency is down, the input is malformed, the retry is exhausted?</li>
+      <li>Are side-effecting operations (notifications, writes, batch jobs) proven idempotent, not just proven correct on a clean first run?</li>
+      <li>If you disagree with the ship recommendation, is there enough evidence in the artifacts to argue the alternative &mdash; or are you being asked to trust a conclusion you can't independently check?</li>
+    </ol>
+  </div>
+  <div class="callout info">
+    <div class="calltitle">Your job in one sentence</div>
+    <div>You are not re-doing the testing. You are auditing whether the testing, as presented, would survive you asking "how do you know?" about every claim in it.</div>
+  </div>
+</section>
+
+<section id="doc-strategy" class="doc-shell" data-doc-id="doc-strategy">
+  <div class="doc-toolbar no-print">
+    <h2>1. Test Strategy</h2>
+    <div class="doc-actions">
+      <button class="btn-secondary" type="button" onclick="downloadDoc('doc-strategy','CarePathAI_TestStrategy.html','Test Strategy — CarePath AI')">Download HTML</button>
+      <button class="btn-tertiary" type="button" onclick="printDoc('doc-strategy')">Print / Save as PDF</button>
+    </div>
+  </div>
+  <div class="doc-cover">
+    <img class="doc-logo" alt="Colaberry">
+    <div class="doc-cover-text">
+      <p class="doc-kicker">Trustline Health Network &middot; CarePath AI</p>
+      <h1>Test Strategy</h1>
+      <p class="doc-sub">AI-Powered Discharge Readiness &amp; Bed Pressure Command Module</p>
+    </div>
+  </div>
+  <table class="doc-control">
+    <tr><th>Document ID</th><td>TS-CPAI-001</td><th>Version</th><td>1.2</td></tr>
+    <tr><th>Owner</th><td>QA Lead, Trustline Digital</td><th>Status</th><td><span class="tag tag-approved">Approved</span></td></tr>
+    <tr><th>Date</th><td>2026-08-14</td><th>Classification</th><td>Internal &mdash; Confidential</td></tr>
+  </table>
+  <div class="doc-body">
+
+    <h3>1. Purpose &amp; Scope</h3>
+    <p>This Test Strategy defines the program-level approach to quality for CarePath AI, Trustline Health Network's AI-powered discharge readiness and bed pressure forecasting module. It applies to all releases of the Discharge Readiness Predictor and Bed Pressure Forecaster capabilities, and to any downstream consumer of their outputs (ward dashboards, notification services, audit logging). It does not cover Trustline's core Electronic Patient Record (EPR) system, which is tested under a separate, existing strategy.</p>
+
+    <h3>2. Quality Objectives</h3>
+    <table class="data">
+      <thead><tr><th>Objective</th><th>Target</th></tr></thead>
+      <tbody>
+        <tr><td>Every functional requirement is covered by at least one automated test</td><td>100%</td></tr>
+        <tr><td>Every side-effecting operation (notification, write, batch run) is proven idempotent</td><td>100% of side-effecting flows</td></tr>
+        <tr><td>Test pyramid distribution stays close to target</td><td>~70% unit / ~20% integration / ~10% E2E</td></tr>
+        <tr><td>No Critical or High severity defect open at release without a documented, approved exception</td><td>0 unapproved</td></tr>
+        <tr><td>Clinician-facing dashboard performance</td><td>P95 &le; 2000ms at 500 concurrent users</td></tr>
+        <tr><td>Accessibility conformance</td><td>WCAG 2.1 AA</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3. Quality Risks</h3>
+    <table class="data">
+      <thead><tr><th>Risk</th><th>Why it matters</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td>Duplicate clinician notifications from batch retries</td><td>Alert fatigue causes staff to ignore the channel entirely</td><td>Mandatory idempotency test on every notification-triggering flow</td></tr>
+        <tr><td>PHI exposure to an under-privileged role</td><td>Regulatory / compliance boundary</td><td>RBAC test on every API route, reviewed at the architect level, not just QA</td></tr>
+        <tr><td>Model drift silently degrading score accuracy</td><td>AI systems can degrade without throwing an error</td><td>Model version logged on every recommendation; scheduled accuracy re-validation against clinical outcomes (out of scope for this document, see Directive DIR-ML-004)</td></tr>
+        <tr><td>Dashboard unresponsive during a real bed-pressure event</td><td>The system fails exactly when it's needed most</td><td>Load testing at 110% of target concurrency, not just target</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4. Test Levels &amp; Types</h3>
+    <p>Unit, integration, and system testing follow the pyramid target above. Non-functional testing (performance, security, accessibility) runs as its own workstream against the same builds, not as an afterthought at the end of the cycle. AI-specific considerations &mdash; model output validation, explainability of recommendations, and fairness/bias sampling across patient demographics &mdash; are tracked as a standing quality gate, reviewed each release.</p>
+
+    <h3>5. Environments &amp; Tools</h3>
+    <table class="data">
+      <thead><tr><th>Layer</th><th>Tooling</th></tr></thead>
+      <tbody>
+        <tr><td>Unit / Integration</td><td>Jest (backend), mocked external services, dev sandbox Postgres</td></tr>
+        <tr><td>End-to-End</td><td>Playwright, staging environment, synthetic patient data only</td></tr>
+        <tr><td>Performance</td><td>k6 load-test scripts against staging, 500&ndash;550 concurrent virtual users</td></tr>
+        <tr><td>Accessibility</td><td>axe-core automated scan + manual screen-reader pass (NVDA)</td></tr>
+        <tr><td>Security</td><td>Static analysis (SAST) in CI, manual RBAC test matrix, TLS/encryption config scan</td></tr>
+      </tbody>
+    </table>
+
+    <h3>6. Roles &amp; Responsibilities</h3>
+    <table class="data">
+      <thead><tr><th>Role</th><th>Responsibility</th></tr></thead>
+      <tbody>
+        <tr><td>QA Lead</td><td>Owns this Strategy and the Test Plan; approves release exit criteria</td></tr>
+        <tr><td>AI Coding Agent</td><td>Designs and implements test cases; executes automated suites; drafts defect reports</td></tr>
+        <tr><td>Clinical Safety Officer</td><td>Reviews any defect touching patient-facing workflow before ship</td></tr>
+        <tr><td>AI Solution Architect</td><td>Reviews traceability, coverage, and the ship/no-ship recommendation; is the final approver</td></tr>
+      </tbody>
+    </table>
+
+    <h3>7. Defect Management &amp; Automation Strategy</h3>
+    <p>Defects are logged with both severity and priority (see <a href="#severity-priority">Severity vs. Priority</a>) using the template in Document 5. Automation targets 70% of the total case count by the end of each release cycle, prioritizing regression-prone areas (scoring thresholds, notification dedup) first.</p>
+
+    <h3>8. Risk-Based Prioritization</h3>
+    <p>Test investment scales with blast radius: PHI-adjacent and patient-workflow-adjacent features (Discharge Predictor, RBAC) get unit + integration + E2E + security testing. Internal-only tooling (admin config screens) gets unit + integration only. Purely cosmetic surfaces get unit tests only.</p>
+
+  </div>
+  <table class="doc-signoff">
+    <thead><tr><th style="width:20%;">Role</th><th style="width:26%;">Name</th><th style="width:27%;">Signature</th><th>Date</th></tr></thead>
+    <tbody>
+      <tr><td>Prepared by</td><td>QA Lead, Trustline Digital</td><td>&mdash;</td><td>2026-08-10</td></tr>
+      <tr><td>Reviewed by</td><td>Clinical Safety Officer</td><td>&mdash;</td><td>2026-08-12</td></tr>
+      <tr><td>Approved by</td><td>AI Solution Architect</td><td>&mdash;</td><td>2026-08-14</td></tr>
+    </tbody>
+  </table>
+  <div class="doc-footer"><span>Trustline Health Network &middot; CarePath AI Test Strategy &middot; TS-CPAI-001 v1.2</span><span>Internal &mdash; Confidential</span></div>
+</section>
+
+<section id="doc-plan" class="doc-shell" data-doc-id="doc-plan">
+  <div class="doc-toolbar no-print">
+    <h2>2. Test Plan</h2>
+    <div class="doc-actions">
+      <button class="btn-secondary" type="button" onclick="downloadDoc('doc-plan','CarePathAI_TestPlan.html','Test Plan — CarePath AI v1.4.0')">Download HTML</button>
+      <button class="btn-tertiary" type="button" onclick="printDoc('doc-plan')">Print / Save as PDF</button>
+    </div>
+  </div>
+  <div class="doc-cover">
+    <img class="doc-logo" alt="Colaberry">
+    <div class="doc-cover-text">
+      <p class="doc-kicker">Trustline Health Network &middot; CarePath AI</p>
+      <h1>Test Plan</h1>
+      <p class="doc-sub">Release v1.4.0 &mdash; Discharge Readiness Predictor &amp; Bed Pressure Forecaster</p>
+    </div>
+  </div>
+  <table class="doc-control">
+    <tr><th>Document ID</th><td>TP-CPAI-014</td><th>Version</th><td>1.0</td></tr>
+    <tr><th>Owner</th><td>QA Lead, Trustline Digital</td><th>Status</th><td><span class="tag tag-approved">Approved</span></td></tr>
+    <tr><th>Date</th><td>2026-08-16</td><th>Classification</th><td>Internal &mdash; Confidential</td></tr>
+  </table>
+  <div class="doc-body">
+
+    <h3>1. Scope</h3>
+    <div class="grid2">
+      <div class="card">
+        <h3 style="margin-top:0;" class="accent">In scope</h3>
+        <ul style="font-size:13.5px;padding-left:18px;">
+          <li>Discharge Readiness Predictor (scoring, threshold flagging, coordinator notification)</li>
+          <li>Bed Pressure Forecaster (occupancy forecast, Surge Protocol recommendation)</li>
+          <li>Nightly batch scheduler and its retry behavior</li>
+          <li>RBAC on all CarePath AI API routes</li>
+          <li>Clinician dashboard performance and accessibility</li>
+          <li>Audit logging of AI-generated recommendations</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;" class="accent">Out of scope</h3>
+        <ul style="font-size:13.5px;padding-left:18px;">
+          <li>Core EPR system (covered under existing EPR test plan)</li>
+          <li>Underlying ML model training/retraining pipeline</li>
+          <li>Referral Triage Risk Score (separate release, TP-CPAI-015)</li>
+          <li>Mobile app companion (not yet built)</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>2. Approach per Feature</h3>
+    <table class="data">
+      <thead><tr><th style="width:24%;">Feature</th><th>Approach</th></tr></thead>
+      <tbody>
+        <tr><td>Discharge Readiness Predictor</td><td>Unit tests on scoring/threshold logic; integration tests on batch write + notification dispatch; idempotency tests on batch re-run; E2E walk of coordinator notification flow</td></tr>
+        <tr><td>Bed Pressure Forecaster</td><td>Unit tests on forecast math and threshold boundary; integration test on forecast persistence; idempotency test on duplicate Surge Protocol suppression</td></tr>
+        <tr><td>RBAC</td><td>Negative-path test matrix: every role &times; every protected route</td></tr>
+        <tr><td>Dashboard performance</td><td>k6 load test at target (500) and stress (550, 110%) concurrency</td></tr>
+        <tr><td>Accessibility</td><td>axe-core automated scan on every dashboard view + manual NVDA pass on the two highest-traffic views</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3. Schedule &amp; Milestones</h3>
+    <table class="data">
+      <thead><tr><th>Milestone</th><th>Date</th></tr></thead>
+      <tbody>
+        <tr><td>Test case design complete</td><td>2026-08-03</td></tr>
+        <tr><td>Test environment (staging) ready</td><td>2026-08-05</td></tr>
+        <tr><td>Code freeze / test execution begins</td><td>2026-08-10</td></tr>
+        <tr><td>Regression cycle 1 complete</td><td>2026-08-17</td></tr>
+        <tr><td>Regression cycle 2 (post-fix) complete</td><td>2026-08-24</td></tr>
+        <tr><td>Test Summary Report &amp; ship decision</td><td>2026-08-26</td></tr>
+      </tbody>
+    </table>
+
+    <h3>4. Entry &amp; Exit Criteria</h3>
+    <div class="grid2">
+      <div class="card">
+        <h3 style="margin-top:0;" class="accent">Entry criteria</h3>
+        <ul style="font-size:13.5px;padding-left:18px;">
+          <li>Test Strategy approved (TS-CPAI-001)</li>
+          <li>Staging environment deployed and smoke-tested</li>
+          <li>Synthetic test data (no real PHI) loaded</li>
+          <li>All planned test cases designed and reviewed</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;" class="accent">Exit criteria</h3>
+        <ul style="font-size:13.5px;padding-left:18px;">
+          <li>100% of planned test cases executed</li>
+          <li>100% requirement coverage (RTM has no blank rows)</li>
+          <li>No open Critical defect; open High defects have a documented, approved exception</li>
+          <li>Test Summary Report published with explicit ship/no-ship recommendation</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>5. Test Environments</h3>
+    <table class="data">
+      <thead><tr><th>Environment</th><th>Purpose</th><th>Data</th></tr></thead>
+      <tbody>
+        <tr><td>QA</td><td>Unit &amp; integration execution, exploratory testing</td><td>Fully synthetic</td></tr>
+        <tr><td>Staging</td><td>E2E, performance, accessibility, security</td><td>De-identified, production-shaped synthetic data</td></tr>
+        <tr><td>Perf test env</td><td>k6 load generation, isolated to avoid contaminating staging metrics</td><td>Synthetic, scaled to 550 concurrent sessions</td></tr>
+      </tbody>
+    </table>
+
+    <h3>6. Test Data Management</h3>
+    <p>No real patient data is used in any non-production environment. A synthetic patient generator seeds staging with realistic ward distributions, admission patterns, and edge cases (zero-occupancy wards, patients admitted seconds before batch cutoff) drawn from anonymized historical shape, not real records.</p>
+
+    <h3>7. Resource Plan</h3>
+    <table class="data">
+      <thead><tr><th>Role</th><th>Allocation</th></tr></thead>
+      <tbody>
+        <tr><td>AI Coding Agent (test design &amp; automation)</td><td>Full-time, release duration</td></tr>
+        <tr><td>QA Lead</td><td>Review &amp; triage, ~50%</td></tr>
+        <tr><td>Clinical Safety Officer</td><td>On-call for patient-workflow-adjacent defect review</td></tr>
+      </tbody>
+    </table>
+
+    <h3>8. Risks &amp; Mitigations</h3>
+    <table class="data">
+      <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr><td>Staging environment drift from production config</td><td>Docker compose definitions shared across environments; schema drift treated as a defect</td></tr>
+        <tr><td>Load test underestimates real surge-day traffic</td><td>Stress test at 110% of target, not just target concurrency</td></tr>
+        <tr><td>Fix for DEF-001 introduces a new regression</td><td>Regression cycle 2 re-runs the full notification test suite, not just the fixed case</td></tr>
+      </tbody>
+    </table>
+
+    <h3>9. Deliverables</h3>
+    <p>Test Cases (Document 3), Requirements Traceability Matrix (Document 4), Defect Reports (Document 5), Test Summary Report (Document 6), Coverage Matrix (Document 7) &mdash; all published to this guide and to the program's test management tracker.</p>
+
+    <h3>10. Test Execution Flow</h3>
+    <svg class="diagram" viewBox="0 0 900 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flow diagram: Plan, Design Cases, Prepare Data and Environment, Execute, Log Defects, Report, looping back to Execute for regression, then exiting to the ship decision">
+      <defs><marker id="arrow3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>
+      <g font-family="Roboto" font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">
+        <rect x="10" y="60" width="122" height="46" rx="8" fill="var(--berry)"/><text x="71" y="87">Plan</text>
+        <rect x="162" y="60" width="122" height="46" rx="8" fill="var(--berry)"/><text x="223" y="87">Design Cases</text>
+        <rect x="314" y="60" width="122" height="46" rx="8" fill="var(--berry)"/><text x="365" y="80">Prepare Data</text><text x="365" y="94">&amp; Environment</text>
+        <rect x="466" y="60" width="122" height="46" rx="8" fill="var(--cherry)"/><text x="527" y="87">Execute</text>
+        <rect x="618" y="60" width="122" height="46" rx="8" fill="var(--amber)"/><text x="679" y="80">Log Defects</text>
+        <rect x="770" y="60" width="122" height="46" rx="8" fill="var(--leaf)"/><text x="831" y="87">Report</text>
+      </g>
+      <line x1="132" y1="83" x2="162" y2="83" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow3)"/>
+      <line x1="284" y1="83" x2="314" y2="83" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow3)"/>
+      <line x1="436" y1="83" x2="466" y2="83" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow3)"/>
+      <line x1="588" y1="83" x2="618" y2="83" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow3)"/>
+      <line x1="740" y1="83" x2="770" y2="83" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow3)"/>
+      <path d="M831,60 C831,20 527,20 527,60" fill="none" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow3)"/>
+      <text x="679" y="16" text-anchor="middle" font-size="10.5" font-family="Roboto Mono" fill="var(--amber)">Regression cycle &mdash; repeats until exit criteria met</text>
+      <text x="831" y="130" text-anchor="middle" font-size="10.5" font-family="Roboto Mono" fill="var(--leaf)">&#8594; Exit / Ship Decision (Document 6)</text>
+    </svg>
+
+  </div>
+  <table class="doc-signoff">
+    <thead><tr><th style="width:20%;">Role</th><th style="width:26%;">Name</th><th style="width:27%;">Signature</th><th>Date</th></tr></thead>
+    <tbody>
+      <tr><td>Prepared by</td><td>QA Lead, Trustline Digital</td><td>&mdash;</td><td>2026-08-15</td></tr>
+      <tr><td>Reviewed by</td><td>Clinical Safety Officer</td><td>&mdash;</td><td>2026-08-16</td></tr>
+      <tr><td>Approved by</td><td>AI Solution Architect</td><td>&mdash;</td><td>2026-08-16</td></tr>
+    </tbody>
+  </table>
+  <div class="doc-footer"><span>Trustline Health Network &middot; CarePath AI Test Plan &middot; TP-CPAI-014 v1.0</span><span>Internal &mdash; Confidential</span></div>
+</section>
+
+<section id="doc-cases" class="doc-shell" data-doc-id="doc-cases">
+  <div class="doc-toolbar no-print">
+    <h2>3. Test Cases</h2>
+    <div class="doc-actions">
+      <button class="btn-secondary" type="button" onclick="downloadDoc('doc-cases','CarePathAI_TestCases.html','Test Cases — CarePath AI v1.4.0')">Download HTML</button>
+      <button class="btn-tertiary" type="button" onclick="printDoc('doc-cases')">Print / Save as PDF</button>
+      <button class="btn-primary" type="button" onclick="downloadCSV('cases')">Export CSV</button>
+    </div>
+  </div>
+  <div class="doc-cover">
+    <img class="doc-logo" alt="Colaberry">
+    <div class="doc-cover-text">
+      <p class="doc-kicker">Trustline Health Network &middot; CarePath AI</p>
+      <h1>Test Cases</h1>
+      <p class="doc-sub">23 acceptance tests &middot; Positive, Negative, Boundary &amp; Idempotency &middot; Given/When/Then</p>
+    </div>
+  </div>
+  <table class="doc-control">
+    <tr><th>Document ID</th><td>TC-CPAI-014</td><th>Version</th><td>1.1</td></tr>
+    <tr><th>Owner</th><td>AI Coding Agent (drafted) &middot; QA Lead (reviewed)</td><th>Status</th><td><span class="tag tag-approved">Approved</span></td></tr>
+    <tr><th>Date</th><td>2026-08-09</td><th>Classification</th><td>Internal &mdash; Confidential</td></tr>
+  </table>
+  <div class="doc-body">
+
+    <h3>1. Case Mix</h3>
+    <svg class="chart" viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bar chart of 23 test cases by type: 6 positive, 5 negative, 5 boundary, 3 idempotency, 4 non-functional">
+      <line x1="35" y1="220" x2="500" y2="220" stroke="var(--border)" stroke-width="1.5"/>
+      <line x1="35" y1="220" x2="35" y2="30" stroke="var(--border)" stroke-width="1.5"/>
+      <rect x="45" y="40" width="60" height="180" fill="var(--leaf)"/>
+      <text x="75" y="34" text-anchor="middle" font-size="13" font-weight="700" font-family="Roboto Mono" fill="var(--leaf)">6</text>
+      <text x="75" y="236" text-anchor="middle" font-size="11" font-family="Roboto">Positive</text>
+      <rect x="145" y="70" width="60" height="150" fill="var(--cherry)"/>
+      <text x="175" y="64" text-anchor="middle" font-size="13" font-weight="700" font-family="Roboto Mono" fill="var(--cherry)">5</text>
+      <text x="175" y="236" text-anchor="middle" font-size="11" font-family="Roboto">Negative</text>
+      <rect x="245" y="70" width="60" height="150" fill="var(--amber)"/>
+      <text x="275" y="64" text-anchor="middle" font-size="13" font-weight="700" font-family="Roboto Mono" fill="var(--amber)">5</text>
+      <text x="275" y="236" text-anchor="middle" font-size="11" font-family="Roboto">Boundary</text>
+      <rect x="345" y="130" width="60" height="90" fill="var(--berry)"/>
+      <text x="375" y="124" text-anchor="middle" font-size="13" font-weight="700" font-family="Roboto Mono" fill="var(--berry)">3</text>
+      <text x="375" y="236" text-anchor="middle" font-size="11" font-family="Roboto">Idempotency</text>
+      <rect x="445" y="100" width="60" height="120" fill="var(--muted)"/>
+      <text x="475" y="94" text-anchor="middle" font-size="13" font-weight="700" font-family="Roboto Mono" fill="var(--muted)">4</text>
+      <text x="475" y="236" text-anchor="middle" font-size="10.5" font-family="Roboto">Non-Functional</text>
+    </svg>
+    <div class="svgcaption">23 test cases total &mdash; every requirement below has at least one; no orphan tests.</div>
+
+    <h3>2. Full Case List</h3>
+    <div class="tablewrap">
+    <table class="data" id="casestable">
+      <thead><tr><th>TC ID</th><th>Req</th><th>Title</th><th>Type</th><th>Given</th><th>When</th><th>Then</th><th>Priority</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">TC-001</td><td class="mono">REQ-001</td><td>Score computed each cycle</td><td><span class="tag tag-pos">Positive</span></td><td>50 inpatients are currently admitted across Trustline</td><td>the nightly scoring batch runs</td><td>all 50 patients have a Discharge Readiness Score (0&ndash;100) recorded for that date</td><td>P1</td></tr>
+        <tr><td class="mono">TC-002</td><td class="mono">REQ-001</td><td>Late admission still scored</td><td><span class="tag tag-bnd">Boundary</span></td><td>a patient is admitted 1 minute before the nightly batch cutoff</td><td>the batch runs</td><td>that patient receives a score in the same cycle, not the next one</td><td>P2</td></tr>
+        <tr><td class="mono">TC-003</td><td class="mono">REQ-002</td><td>Threshold flags at 80</td><td><span class="tag tag-pos">Positive</span></td><td>a patient's computed score is exactly 80</td><td>scoring completes</td><td>the patient is flagged "Ready to Plan" and the ward's discharge coordinator is notified</td><td>P1</td></tr>
+        <tr><td class="mono">TC-004</td><td class="mono">REQ-002</td><td>Just below threshold not flagged</td><td><span class="tag tag-bnd">Boundary</span></td><td>a patient's computed score is 79</td><td>scoring completes</td><td>the patient is NOT flagged "Ready to Plan"</td><td>P2</td></tr>
+        <tr><td class="mono">TC-005</td><td class="mono">REQ-002</td><td>Notification scoped to ward</td><td><span class="tag tag-neg">Negative</span></td><td>a coordinator has no assigned ward relationship to Ward 6C</td><td>a Ward 6C patient crosses the Ready to Plan threshold</td><td>that coordinator does NOT receive the notification</td><td>P2</td></tr>
+        <tr><td class="mono">TC-006</td><td class="mono">REQ-003</td><td>Event-triggered recompute</td><td><span class="tag tag-pos">Positive</span></td><td>a new lab result is posted for an admitted patient</td><td>the triggering event fires</td><td>the patient's score is recomputed within 15 minutes</td><td>P2</td></tr>
+        <tr><td class="mono">TC-007</td><td class="mono">REQ-003</td><td>Non-triggering event ignored</td><td><span class="tag tag-neg">Negative</span></td><td>a routine vitals note (non-triggering) is added</td><td>the note is saved</td><td>no recompute is forced before the next scheduled cycle</td><td>P3</td></tr>
+        <tr><td class="mono">TC-008</td><td class="mono">REQ-006</td><td>No duplicate score records</td><td><span class="tag tag-idem">Idempotency</span></td><td>the nightly batch already ran successfully for 2026-08-20</td><td>an operator re-triggers the batch for the same date with identical inputs</td><td>no duplicate score records are created (DB unique constraint on patient+date holds)</td><td>P1</td></tr>
+        <tr><td class="mono">TC-009</td><td class="mono">REQ-006</td><td>No duplicate notifications on retry</td><td><span class="tag tag-idem">Idempotency</span></td><td>the batch partially failed after scoring but before notification, then was retried</td><td>the retry completes</td><td>each "Ready to Plan" notification is sent exactly once (maps to DEF-001)</td><td>P1</td></tr>
+        <tr><td class="mono">TC-010</td><td class="mono">REQ-004</td><td>Forecast generated with CI</td><td><span class="tag tag-pos">Positive</span></td><td>Ward 4B has admission and discharge history for the trailing 14 days</td><td>the forecast job runs</td><td>24/48/72h occupancy forecasts are produced, each with a populated confidence interval</td><td>P1</td></tr>
+        <tr><td class="mono">TC-011</td><td class="mono">REQ-004</td><td>Empty ward forecasts cleanly</td><td><span class="tag tag-bnd">Boundary</span></td><td>Ward 9A has zero admitted patients</td><td>the forecast job runs</td><td>the forecast returns 0% occupancy, never null or NaN</td><td>P2</td></tr>
+        <tr><td class="mono">TC-012</td><td class="mono">REQ-004</td><td>Decommissioned ward rejected</td><td><span class="tag tag-neg">Negative</span></td><td>Ward 2C was decommissioned last quarter</td><td>a forecast is requested for Ward 2C's ID</td><td>the API returns a clear validation error, never a stale cached forecast</td><td>P3</td></tr>
+        <tr><td class="mono">TC-013</td><td class="mono">REQ-005</td><td>Surge triggers at 92%</td><td><span class="tag tag-pos">Positive</span></td><td>Ward 4B's forecast occupancy is exactly 92.0%</td><td>the forecast job runs</td><td>a Surge Protocol Recommendation is created for Ward 4B</td><td>P1</td></tr>
+        <tr><td class="mono">TC-014</td><td class="mono">REQ-005</td><td>Just below threshold, no surge</td><td><span class="tag tag-bnd">Boundary</span></td><td>Ward 4B's forecast occupancy is 91.9%</td><td>the forecast job runs</td><td>no Surge Protocol Recommendation is created</td><td>P2</td></tr>
+        <tr><td class="mono">TC-015</td><td class="mono">REQ-005</td><td>No duplicate surge alerts</td><td><span class="tag tag-idem">Idempotency</span></td><td>Ward 4B was already flagged for Surge Protocol in the prior forecast run and is still above threshold</td><td>the next forecast run also produces &ge;92%</td><td>the recommendation is not re-issued (deduped by ward+horizon+date)</td><td>P2</td></tr>
+        <tr><td class="mono">TC-016</td><td class="mono">REQ-007</td><td>RBAC blocks clinical notes</td><td><span class="tag tag-neg">Negative</span></td><td>a user is authenticated with the Ward Clerk role</td><td>they call the discharge notes API for a patient</td><td>access is denied; only the summary view is returned, never full clinical notes</td><td>P1</td></tr>
+        <tr><td class="mono">TC-017</td><td class="mono">REQ-007</td><td>Unauthenticated call rejected</td><td><span class="tag tag-nfr">Security</span></td><td>no valid session token is presented</td><td>a request hits the scoring endpoint</td><td>the API returns 401 with no patient data in the response body</td><td>P1</td></tr>
+        <tr><td class="mono">TC-018</td><td class="mono">REQ-008</td><td>Dashboard P95 latency</td><td><span class="tag tag-nfr">Performance</span></td><td>500 concurrent simulated users are querying the dashboard</td><td>a k6 load test runs for 10 minutes</td><td>P95 response latency is &le;2000ms</td><td>P1</td></tr>
+        <tr><td class="mono">TC-019</td><td class="mono">REQ-008</td><td>Stress at 110% of target</td><td><span class="tag tag-bnd">Boundary</span></td><td>550 concurrent simulated users (110% of target) are querying the dashboard</td><td>the load test runs</td><td>no 5xx errors occur; the system remains responsive</td><td>P2</td></tr>
+        <tr><td class="mono">TC-020</td><td class="mono">REQ-009</td><td>Recommendations are auditable</td><td><span class="tag tag-pos">Positive</span></td><td>a recommendation (score or Surge Protocol) is generated</td><td>it is written to the audit log</td><td>the log entry includes rationale text and a populated model_version field</td><td>P2</td></tr>
+        <tr><td class="mono">TC-021</td><td class="mono">REQ-010</td><td>Graceful fallback on outage</td><td><span class="tag tag-neg">Negative</span></td><td>the scoring model service is unreachable</td><td>the dashboard requests a patient's score</td><td>the last-known-good score is shown, clearly labeled as stale, and on-call is alerted within 5 minutes</td><td>P1</td></tr>
+        <tr><td class="mono">TC-022</td><td class="mono">REQ-011</td><td>Contrast meets WCAG AA</td><td><span class="tag tag-nfr">Accessibility</span></td><td>any text/background pair on the clinician dashboard</td><td>an axe-core scan plus manual audit is run</td><td>contrast ratio is &ge;4.5:1 for normal text (WCAG 2.1 AA)</td><td>P2</td></tr>
+        <tr><td class="mono">TC-023</td><td class="mono">REQ-012</td><td>PHI encrypted at rest &amp; in transit</td><td><span class="tag tag-nfr">Security</span></td><td>PHI fields exist in the database and in API traffic</td><td>a config scan and a packet capture are performed</td><td>data at rest uses AES-256; data in transit uses TLS 1.2 or higher, with no plaintext PHI observed</td><td>P1</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <table class="doc-signoff">
+    <thead><tr><th style="width:20%;">Role</th><th style="width:26%;">Name</th><th style="width:27%;">Signature</th><th>Date</th></tr></thead>
+    <tbody>
+      <tr><td>Prepared by</td><td>AI Coding Agent</td><td>&mdash;</td><td>2026-08-09</td></tr>
+      <tr><td>Reviewed by</td><td>QA Lead, Trustline Digital</td><td>&mdash;</td><td>2026-08-09</td></tr>
+      <tr><td>Approved by</td><td>AI Solution Architect</td><td>&mdash;</td><td>2026-08-10</td></tr>
+    </tbody>
+  </table>
+  <div class="doc-footer"><span>Trustline Health Network &middot; CarePath AI Test Cases &middot; TC-CPAI-014 v1.1</span><span>Internal &mdash; Confidential</span></div>
+</section>
+
+<section id="doc-rtm" class="doc-shell" data-doc-id="doc-rtm">
+  <div class="doc-toolbar no-print">
+    <h2>4. Requirements Traceability Matrix</h2>
+    <div class="doc-actions">
+      <button class="btn-secondary" type="button" onclick="downloadDoc('doc-rtm','CarePathAI_RTM.html','Traceability Matrix — CarePath AI v1.4.0')">Download HTML</button>
+      <button class="btn-tertiary" type="button" onclick="printDoc('doc-rtm')">Print / Save as PDF</button>
+      <button class="btn-primary" type="button" onclick="downloadCSV('rtm')">Export CSV</button>
+    </div>
+  </div>
+  <div class="doc-cover">
+    <img class="doc-logo" alt="Colaberry">
+    <div class="doc-cover-text">
+      <p class="doc-kicker">Trustline Health Network &middot; CarePath AI</p>
+      <h1>Requirements Traceability Matrix</h1>
+      <p class="doc-sub">12 requirements &middot; 23 test cases &middot; 0 orphan requirements, 0 orphan tests</p>
+    </div>
+  </div>
+  <table class="doc-control">
+    <tr><th>Document ID</th><td>RTM-CPAI-014</td><th>Version</th><td>1.0</td></tr>
+    <tr><th>Owner</th><td>QA Lead, Trustline Digital</td><th>Status</th><td><span class="tag tag-approved">Approved</span></td></tr>
+    <tr><th>Date</th><td>2026-08-18</td><th>Classification</th><td>Internal &mdash; Confidential</td></tr>
+  </table>
+  <div class="doc-body">
+    <div class="tablewrap">
+    <table class="data" id="rtmtable">
+      <thead><tr><th>Req ID</th><th>Requirement</th><th>Test Case(s)</th><th>Types Covered</th><th>Coverage</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">REQ-001</td><td>Calculate a Discharge Readiness Score (0&ndash;100) for every admitted inpatient once every 24 hours</td><td class="mono">TC-001, TC-002</td><td>Positive, Boundary</td><td><span class="tag tag-verified">Covered</span></td></tr>
+        <tr><td class="mono">REQ-002</td><td>Flag patients scoring &ge;80 as "Ready to Plan" and notify the ward's discharge coordinator</td><td class="mono">TC-003, TC-004, TC-005</td><td>Positive, Boundary, Negative</td><td><span class="tag tag-verified">Covered</span></td></tr>
+        <tr><td class="mono">REQ-003</td><td>Recompute score within 15 minutes of a triggering clinical event</td><td class="mono">TC-006, TC-007</td><td>Positive, Negative</td><td><span class="tag tag-verified">Covered</span></td></tr>
+        <tr><td class="mono">REQ-004</td><td>Forecast ward-level bed occupancy for 24/48/72h with a documented confidence interval</td><td class="mono">TC-010, TC-011, TC-012</td><td>Positive, Boundary, Negative</td><td><span class="tag tag-verified">Covered</span></td></tr>
+        <tr><td class="mono">REQ-005</td><td>Trigger a Surge Protocol Recommendation when forecast occupancy exceeds 92% for any ward</td><td class="mono">TC-013, TC-014, TC-015</td><td>Positive, Boundary, Idempotency</td><td><span class="tag tag-verified">Covered</span></td></tr>
+        <tr><td class="mono">REQ-006</td><td>Nightly batch scoring must be idempotent &mdash; no duplicate records or duplicate notifications on re-run</td><td class="mono">TC-008, TC-009</td><td>Idempotency</td><td><span class="tag tag-fixed">Covered &mdash; TC-009 blocked on DEF-001</span></td></tr>
+        <tr><td class="mono">REQ-007</td><td>Never expose PHI to an unauthorized role; RBAC enforced at the API layer</td><td class="mono">TC-016, TC-017</td><td>Negative, Security</td><td><span class="tag tag-verified">Covered</span></td></tr>
+        <tr><td class="mono">REQ-008</td><td>Dashboard queries respond within 2s P95 at up to 500 concurrent users</td><td class="mono">TC-018, TC-019</td><td>Performance, Boundary</td><td><span class="tag tag-fixed">Covered &mdash; TC-018 failing (DEF-004)</span></td></tr>
+        <tr><td class="mono">REQ-009</td><td>Log every AI-generated recommendation with rationale and model version</td><td class="mono">TC-020</td><td>Positive</td><td><span class="tag tag-fixed">Covered &mdash; partial pass (DEF-008)</span></td></tr>
+        <tr><td class="mono">REQ-010</td><td>Degrade gracefully to last-known-good score if the scoring service is unavailable; alert on-call within 5 minutes</td><td class="mono">TC-021</td><td>Negative, Resilience</td><td><span class="tag tag-verified">Covered</span></td></tr>
+        <tr><td class="mono">REQ-011</td><td>Clinician dashboard meets WCAG 2.1 AA</td><td class="mono">TC-022</td><td>Accessibility</td><td><span class="tag tag-verified">Covered</span></td></tr>
+        <tr><td class="mono">REQ-012</td><td>All PHI encrypted in transit and at rest</td><td class="mono">TC-023</td><td>Security</td><td><span class="tag tag-verified">Covered</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="callout good" style="margin-top:18px;">
+      <div class="calltitle">Traceability result</div>
+      <div>12 / 12 requirements have &ge;1 linked test case (100% requirement coverage). All 23 test cases trace back to a requirement &mdash; zero orphan tests. Three requirements (REQ-006, REQ-008, REQ-009) are covered by a test that is currently <em>failing or partially failing</em> against an open defect; coverage existing is not the same as verification passing &mdash; see <a href="#doc-summary">Document 6</a> for the distinction that drives the ship decision.</div>
+    </div>
+  </div>
+  <table class="doc-signoff">
+    <thead><tr><th style="width:20%;">Role</th><th style="width:26%;">Name</th><th style="width:27%;">Signature</th><th>Date</th></tr></thead>
+    <tbody>
+      <tr><td>Prepared by</td><td>AI Coding Agent</td><td>&mdash;</td><td>2026-08-18</td></tr>
+      <tr><td>Reviewed by</td><td>QA Lead, Trustline Digital</td><td>&mdash;</td><td>2026-08-18</td></tr>
+      <tr><td>Approved by</td><td>AI Solution Architect</td><td>&mdash;</td><td>2026-08-19</td></tr>
+    </tbody>
+  </table>
+  <div class="doc-footer"><span>Trustline Health Network &middot; CarePath AI RTM &middot; RTM-CPAI-014 v1.0</span><span>Internal &mdash; Confidential</span></div>
+</section>
+
+<section id="doc-defect" class="doc-shell" data-doc-id="doc-defect">
+  <div class="doc-toolbar no-print">
+    <h2>5. Defect Report Template &amp; Worked Example</h2>
+    <div class="doc-actions">
+      <button class="btn-secondary" type="button" onclick="downloadDoc('doc-defect','CarePathAI_DefectReport_DEF001.html','Defect Report DEF-001 — CarePath AI')">Download HTML</button>
+      <button class="btn-tertiary" type="button" onclick="printDoc('doc-defect')">Print / Save as PDF</button>
+      <button class="btn-primary" type="button" onclick="downloadCSV('defects')">Export Defect Log CSV</button>
+    </div>
+  </div>
+  <div class="doc-cover">
+    <img class="doc-logo" alt="Colaberry">
+    <div class="doc-cover-text">
+      <p class="doc-kicker">Trustline Health Network &middot; CarePath AI</p>
+      <h1>Defect Report</h1>
+      <p class="doc-sub">Template, worked example (DEF-001), and the release's full sprint defect log</p>
+    </div>
+  </div>
+  <table class="doc-control">
+    <tr><th>Document ID</th><td>DEF-CPAI-001</td><th>Version</th><td>1.0</td></tr>
+    <tr><th>Owner</th><td>AI Coding Agent (raised) &middot; QA Lead (triaged)</td><th>Status</th><td><span class="tag tag-open">Open</span></td></tr>
+    <tr><th>Date</th><td>2026-08-11</td><th>Classification</th><td>Internal &mdash; Confidential</td></tr>
+  </table>
+  <div class="doc-body">
+
+    <h3>1. Report Template</h3>
+    <p style="font-size:13px;color:var(--muted);">Every defect raised against CarePath AI is logged with the fields below. Severity and priority are always recorded independently &mdash; see <a href="#severity-priority">Severity vs. Priority</a>.</p>
+    <table class="data">
+      <tbody>
+        <tr><th style="width:22%;background:var(--surface-alt);">Defect ID</th><td colspan="3">DEF-&lt;NNN&gt; &mdash; sequential, never reused</td></tr>
+        <tr><th style="background:var(--surface-alt);">Title</th><td colspan="3">One-line, specific, states the observed behavior</td></tr>
+        <tr><th style="background:var(--surface-alt);">Severity</th><td>Critical / High / Medium / Low &mdash; technical impact</td><th style="background:var(--surface-alt);">Priority</th><td>P1&ndash;P4 &mdash; business urgency</td></tr>
+        <tr><th style="background:var(--surface-alt);">Component</th><td colspan="3">Which module owns the failure</td></tr>
+        <tr><th style="background:var(--surface-alt);">Environment / Build</th><td colspan="3">Where it was found and the exact build/version</td></tr>
+        <tr><th style="background:var(--surface-alt);">Steps to Reproduce</th><td colspan="3">Numbered, exact, reproducible by someone who wasn't there</td></tr>
+        <tr><th style="background:var(--surface-alt);">Expected vs. Actual</th><td colspan="3">What the requirement promised vs. what happened</td></tr>
+        <tr><th style="background:var(--surface-alt);">Evidence</th><td colspan="3">Logs, screenshots, correlation ID</td></tr>
+        <tr><th style="background:var(--surface-alt);">Root Cause</th><td colspan="3">Filled in once diagnosed &mdash; not "unknown" at close</td></tr>
+        <tr><th style="background:var(--surface-alt);">Linked Test Case / Requirement</th><td colspan="3">Traceability back to Documents 3 &amp; 4</td></tr>
+        <tr><th style="background:var(--surface-alt);">Status</th><td colspan="3">Open &rarr; Triaged &rarr; In Progress &rarr; Fixed &rarr; Verified &rarr; Closed (or Rejected / Reopened)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>2. Worked Example &mdash; DEF-001</h3>
+    <table class="data">
+      <tbody>
+        <tr><th style="width:22%;background:var(--surface-alt);">Defect ID</th><td colspan="3" class="mono">DEF-001</td></tr>
+        <tr><th style="background:var(--surface-alt);">Title</th><td colspan="3">Nightly batch retry after a DB write timeout sends duplicate "Ready to Plan" Teams notifications to ward coordinators</td></tr>
+        <tr><th style="background:var(--surface-alt);">Severity</th><td><span class="tag tag-critical">Critical</span> &mdash; repeated false alerts erode staff trust in the channel; a patient-safety-adjacent failure mode</td><th style="background:var(--surface-alt);">Priority</th><td><span class="tag tag-high">P1</span> &mdash; must fix before this release ships to any live ward</td></tr>
+        <tr><th style="background:var(--surface-alt);">Component</th><td colspan="3">Notification Service (consumes events from Discharge Readiness Predictor)</td></tr>
+        <tr><th style="background:var(--surface-alt);">Environment / Build</th><td colspan="3">Staging &middot; build v1.4.0-rc2 &middot; 2026-08-11</td></tr>
+        <tr><th style="background:var(--surface-alt);">Steps to Reproduce</th><td colspan="3">
+          1. Seed staging with a patient whose score will cross 80 on the 2026-08-20 batch run.<br>
+          2. Inject a transient DB write timeout immediately after the scoring write commits but before the batch marks itself complete.<br>
+          3. Allow the scheduler's automatic retry to re-run the batch for the same date.<br>
+          4. Observe the ward coordinator's Teams channel.
+        </td></tr>
+        <tr><th style="background:var(--surface-alt);">Expected vs. Actual</th><td colspan="3"><strong>Expected</strong> (per REQ-006): the coordinator receives exactly one "Ready to Plan" notification for the patient. <strong>Actual</strong>: the coordinator receives two identical notifications 40 seconds apart &mdash; one queued from the first (timed-out) attempt, one from the retry.</td></tr>
+        <tr><th style="background:var(--surface-alt);">Evidence</th><td colspan="3">Correlation ID <span class="mono">b7e1-9f2a-...</span> appears twice in the notification-sent log with identical patient_id and event_type, 41 seconds apart. Screenshot of duplicate Teams messages attached in the tracker.</td></tr>
+        <tr><th style="background:var(--surface-alt);">Root Cause</th><td colspan="3">The Notification Service had no idempotency key check before dispatch. The batch scheduler correctly used an idempotency key on the <em>scoring write</em> (DB unique constraint held, so TC-008 passed) but that key was never propagated to the downstream notification call, so the retry's notification was treated as a brand-new event.</td></tr>
+        <tr><th style="background:var(--surface-alt);">Linked Test Case / Requirement</th><td colspan="3">TC-009 &middot; REQ-006</td></tr>
+        <tr><th style="background:var(--surface-alt);">Status</th><td colspan="3"><span class="tag tag-open">Open</span> &mdash; fix designed (dedup on <span class="mono">(recipient, patient_id, event_type)</span> before send, per the Mandrill/notification idempotency pattern used elsewhere in this program); scheduled for regression cycle 2</td></tr>
+      </tbody>
+    </table>
+
+    <h3>3. Failure Path &amp; Hardened Fix (Sequence)</h3>
+    <svg class="diagram" viewBox="0 0 780 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sequence diagram showing the DEF-001 duplicate notification failure path before the fix, and the hardened dedup check after the fix">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/>
+        </marker>
+        <marker id="arrowred" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--cherry)"/>
+        </marker>
+        <marker id="arrowgreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--leaf)"/>
+        </marker>
+      </defs>
+      <rect x="20" y="14" width="150" height="32" rx="6" fill="var(--berry)"/><text x="95" y="34" text-anchor="middle" fill="#fff" font-size="11.5" font-family="Roboto" font-weight="700">Nightly Scheduler</text>
+      <rect x="215" y="14" width="150" height="32" rx="6" fill="var(--berry)"/><text x="290" y="34" text-anchor="middle" fill="#fff" font-size="11.5" font-family="Roboto" font-weight="700">Scoring Service</text>
+      <rect x="415" y="14" width="150" height="32" rx="6" fill="var(--berry)"/><text x="490" y="34" text-anchor="middle" fill="#fff" font-size="11.5" font-family="Roboto" font-weight="700">Notification Svc</text>
+      <rect x="615" y="14" width="150" height="32" rx="6" fill="var(--berry)"/><text x="690" y="34" text-anchor="middle" fill="#fff" font-size="11.5" font-family="Roboto" font-weight="700">Ward Coordinator</text>
+      <line x1="95" y1="46" x2="95" y2="360" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <line x1="290" y1="46" x2="290" y2="360" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <line x1="490" y1="46" x2="490" y2="360" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <line x1="690" y1="46" x2="690" y2="360" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+      <line x1="95" y1="68" x2="290" y2="68" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <text x="100" y="63" font-size="10.5" font-family="Roboto Mono" fill="var(--ink)">1. run batch(2026-08-20)</text>
+
+      <line x1="290" y1="98" x2="95" y2="98" stroke="var(--cherry)" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrowred)"/>
+      <text x="100" y="93" font-size="10.5" font-family="Roboto Mono" fill="var(--cherry)">2. ERROR: DB write timeout (partial commit)</text>
+
+      <line x1="95" y1="128" x2="290" y2="128" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <text x="100" y="123" font-size="10.5" font-family="Roboto Mono" fill="var(--ink)">3. auto-retry: run batch(2026-08-20)</text>
+
+      <line x1="290" y1="158" x2="490" y2="158" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <text x="295" y="153" font-size="10.5" font-family="Roboto Mono" fill="var(--ink)">4a. notify(1042) &mdash; queued from attempt 1</text>
+
+      <line x1="290" y1="183" x2="490" y2="183" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow)"/>
+      <text x="295" y="178" font-size="10.5" font-family="Roboto Mono" fill="var(--ink)">4b. notify(1042) &mdash; from retry</text>
+
+      <line x1="490" y1="213" x2="690" y2="213" stroke="var(--cherry)" stroke-width="2" marker-end="url(#arrowred)"/>
+      <line x1="490" y1="228" x2="690" y2="228" stroke="var(--cherry)" stroke-width="2" marker-end="url(#arrowred)"/>
+      <text x="495" y="245" font-size="11" font-family="Roboto Mono" font-weight="700" fill="var(--cherry)">5. DUPLICATE Teams alert &times;2 &mdash; DEF-001 (pre-fix)</text>
+
+      <line x1="20" y1="262" x2="760" y2="262" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="2 4"/>
+      <text x="400" y="257" text-anchor="middle" font-size="10.5" font-family="Roboto Mono" font-weight="700" fill="var(--amber)">HARDENED FIX &mdash; APPLIED IN REGRESSION CYCLE 2</text>
+
+      <rect x="415" y="278" width="150" height="36" rx="6" fill="none" stroke="var(--leaf)" stroke-width="1.5"/>
+      <text x="490" y="294" text-anchor="middle" font-size="9.5" font-family="Roboto Mono" fill="var(--leaf)">check idempotency_key</text>
+      <text x="490" y="307" text-anchor="middle" font-size="9.5" font-family="Roboto Mono" fill="var(--leaf)">(recipient, patient, event)</text>
+
+      <line x1="490" y1="330" x2="690" y2="330" stroke="var(--leaf)" stroke-width="2" marker-end="url(#arrowgreen)"/>
+      <text x="495" y="347" font-size="11" font-family="Roboto Mono" font-weight="700" fill="var(--leaf)">6. Teams alert sent exactly once</text>
+    </svg>
+    <div class="svgcaption">TC-009 reproduces steps 1&ndash;5 in staging; the fix adds the dedup gate shown after the amber divider.</div>
+
+    <h3>4. Release Sprint Defect Log</h3>
+    <p style="font-size:13px;color:var(--muted);">All defects raised during the v1.4.0 cycle, not just the worked example above. Severities and priorities are deliberately mixed &mdash; not every defect is Critical.</p>
+    <div class="tablewrap">
+    <table class="data" id="defecttable">
+      <thead><tr><th>ID</th><th>Title</th><th>Severity</th><th>Priority</th><th>Component</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">DEF-001</td><td>Duplicate discharge-ready notifications after batch retry</td><td><span class="tag tag-critical">Critical</span></td><td>P1</td><td>Notification Service</td><td><span class="tag tag-open">Open</span></td></tr>
+        <tr><td class="mono">DEF-002</td><td>Bed Pressure Forecaster returns stale confidence interval after model redeploy</td><td><span class="tag tag-high">High</span></td><td>P2</td><td>Scoring Service</td><td><span class="tag tag-verified">Verified</span></td></tr>
+        <tr><td class="mono">DEF-003</td><td>Discharge score not recalculated within 15-min SLA after lab result event</td><td><span class="tag tag-high">High</span></td><td>P2</td><td>Event Trigger Pipeline</td><td><span class="tag tag-verified">Verified</span></td></tr>
+        <tr><td class="mono">DEF-004</td><td>Dashboard P95 latency 3.4s under 500 concurrent users (target &le;2s)</td><td><span class="tag tag-high">High</span></td><td>P2</td><td>Dashboard API</td><td><span class="tag tag-open">Open</span></td></tr>
+        <tr><td class="mono">DEF-005</td><td>Surge Protocol banner color fails WCAG AA contrast (3.8:1, needs 4.5:1)</td><td><span class="tag tag-medium">Medium</span></td><td>P3</td><td>Clinician Dashboard UI</td><td><span class="tag tag-verified">Verified</span></td></tr>
+        <tr><td class="mono">DEF-006</td><td>Referral triage score displays a negative value on malformed input</td><td><span class="tag tag-medium">Medium</span></td><td>P3</td><td>Referral Triage API</td><td><span class="tag tag-verified">Verified</span></td></tr>
+        <tr><td class="mono">DEF-007</td><td>Ward occupancy tile shows "NaN%" when a ward has zero admitted patients</td><td><span class="tag tag-medium">Medium</span></td><td>P3</td><td>Bed Pressure UI</td><td><span class="tag tag-verified">Verified</span></td></tr>
+        <tr><td class="mono">DEF-008</td><td>Audit log missing model_version field on 2% of sampled recommendation records</td><td><span class="tag tag-medium">Medium</span></td><td>P2</td><td>Audit Logging Service</td><td><span class="tag tag-open">Open</span></td></tr>
+        <tr><td class="mono">DEF-009</td><td>RBAC allows Ward Clerk role to view PHI-level discharge notes (summary only intended)</td><td><span class="tag tag-high">High</span></td><td>P1</td><td>Access Control Layer</td><td><span class="tag tag-verified">Verified</span></td></tr>
+        <tr><td class="mono">DEF-010</td><td>KPI tile animation flickers on Safari 16</td><td><span class="tag tag-low">Low</span></td><td>P4</td><td>Dashboard UI</td><td><span class="tag tag-verified">Verified</span></td></tr>
+        <tr><td class="mono">DEF-011</td><td>Coverage matrix CSV export omits UTF-8 BOM, mis-rendering accented ward names in Excel</td><td><span class="tag tag-low">Low</span></td><td>P4</td><td>Reporting Export</td><td><span class="tag tag-open">Open</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="callout info">
+      <div class="calltitle">A small honest note</div>
+      <div>DEF-011 is real in spirit: every CSV export button in this guide writes a UTF-8 byte-order mark for exactly this reason.</div>
+    </div>
+  </div>
+  <table class="doc-signoff">
+    <thead><tr><th style="width:20%;">Role</th><th style="width:26%;">Name</th><th style="width:27%;">Signature</th><th>Date</th></tr></thead>
+    <tbody>
+      <tr><td>Prepared by</td><td>AI Coding Agent</td><td>&mdash;</td><td>2026-08-11</td></tr>
+      <tr><td>Reviewed by</td><td>QA Lead, Trustline Digital</td><td>&mdash;</td><td>2026-08-11</td></tr>
+      <tr><td>Approved by</td><td>&mdash; (open, pending fix)</td><td>&mdash;</td><td>&mdash;</td></tr>
+    </tbody>
+  </table>
+  <div class="doc-footer"><span>Trustline Health Network &middot; CarePath AI Defect Report &middot; DEF-CPAI-001 v1.0</span><span>Internal &mdash; Confidential</span></div>
+</section>
+
+<section id="doc-summary" class="doc-shell" data-doc-id="doc-summary">
+  <div class="doc-toolbar no-print">
+    <h2>6. Test Summary Report</h2>
+    <div class="doc-actions">
+      <button class="btn-secondary" type="button" onclick="downloadDoc('doc-summary','CarePathAI_TestSummaryReport.html','Test Summary Report — CarePath AI v1.4.0')">Download HTML</button>
+      <button class="btn-tertiary" type="button" onclick="printDoc('doc-summary')">Print / Save as PDF</button>
+    </div>
+  </div>
+  <div class="doc-cover">
+    <img class="doc-logo" alt="Colaberry">
+    <div class="doc-cover-text">
+      <p class="doc-kicker">Trustline Health Network &middot; CarePath AI</p>
+      <h1>Test Summary Report</h1>
+      <p class="doc-sub">Release v1.4.0 &middot; End of Regression Cycle 1 &middot; Ship / No-Ship Recommendation</p>
+    </div>
+  </div>
+  <table class="doc-control">
+    <tr><th>Document ID</th><td>TSR-CPAI-014</td><th>Version</th><td>1.0</td></tr>
+    <tr><th>Owner</th><td>QA Lead, Trustline Digital</td><th>Status</th><td><span class="tag tag-fixed">Conditional Ship</span></td></tr>
+    <tr><th>Date</th><td>2026-08-25</td><th>Classification</th><td>Internal &mdash; Confidential</td></tr>
+  </table>
+  <div class="doc-body">
+
+    <h3>1. Execution Summary</h3>
+    <div class="kpirow">
+      <div class="kpitile leaf"><div class="kpival">100%</div><div class="kpilabel">Requirements Covered</div><div class="kpisub">12 / 12</div></div>
+      <div class="kpitile berry"><div class="kpival">23 / 23</div><div class="kpilabel">Test Cases Executed</div><div class="kpisub">100% of planned suite</div></div>
+      <div class="kpitile amber"><div class="kpival">82.6%</div><div class="kpilabel">Pass Rate</div><div class="kpisub">19 passed &middot; 3 failed &middot; 1 blocked</div></div>
+      <div class="kpitile cherry"><div class="kpival">4</div><div class="kpilabel">Defects Open at Cutoff</div><div class="kpisub">1 Critical, 1 High, 1 Medium, 1 Low</div></div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <svg class="chart" viewBox="0 0 340 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Donut chart of test execution results: 19 passed, 3 failed, 1 blocked, out of 23">
+          <g transform="rotate(-90 120 120)">
+            <circle cx="120" cy="120" r="80" fill="none" stroke="var(--leaf)" stroke-width="40" stroke-dasharray="415.2 502.65" stroke-dashoffset="0"/>
+            <circle cx="120" cy="120" r="80" fill="none" stroke="var(--cherry)" stroke-width="40" stroke-dasharray="65.56 502.65" stroke-dashoffset="-415.2"/>
+            <circle cx="120" cy="120" r="80" fill="none" stroke="var(--amber)" stroke-width="40" stroke-dasharray="21.85 502.65" stroke-dashoffset="-480.76"/>
+          </g>
+          <text x="120" y="115" text-anchor="middle" font-size="22" font-weight="900" font-family="Roboto" fill="var(--ink)">82.6%</text>
+          <text x="120" y="134" text-anchor="middle" font-size="11" font-family="Roboto" fill="var(--muted)">pass rate</text>
+          <circle cx="245" cy="80" r="6" fill="var(--leaf)"/><text x="258" y="85" font-size="12" font-family="Roboto">Passed &mdash; 19</text>
+          <circle cx="245" cy="105" r="6" fill="var(--cherry)"/><text x="258" y="110" font-size="12" font-family="Roboto">Failed &mdash; 3</text>
+          <circle cx="245" cy="130" r="6" fill="var(--amber)"/><text x="258" y="135" font-size="12" font-family="Roboto">Blocked &mdash; 1</text>
+        </svg>
+      </div>
+      <div>
+        <svg class="chart" viewBox="0 0 340 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bar chart of defects by severity: 1 critical, 4 high, 4 medium, 2 low">
+          <line x1="35" y1="200" x2="320" y2="200" stroke="var(--border)" stroke-width="1.5"/>
+          <line x1="35" y1="200" x2="35" y2="30" stroke="var(--border)" stroke-width="1.5"/>
+          <rect x="50" y="165" width="50" height="35" fill="var(--cherry)"/><text x="75" y="159" text-anchor="middle" font-size="12" font-weight="700" font-family="Roboto Mono" fill="var(--cherry)">1</text><text x="75" y="216" text-anchor="middle" font-size="10.5" font-family="Roboto">Critical</text>
+          <rect x="120" y="60" width="50" height="140" fill="var(--amber)"/><text x="145" y="54" text-anchor="middle" font-size="12" font-weight="700" font-family="Roboto Mono" fill="var(--amber)">4</text><text x="145" y="216" text-anchor="middle" font-size="10.5" font-family="Roboto">High</text>
+          <rect x="190" y="60" width="50" height="140" fill="var(--berry)"/><text x="215" y="54" text-anchor="middle" font-size="12" font-weight="700" font-family="Roboto Mono" fill="var(--berry)">4</text><text x="215" y="216" text-anchor="middle" font-size="10.5" font-family="Roboto">Medium</text>
+          <rect x="260" y="130" width="50" height="70" fill="var(--leaf)"/><text x="285" y="124" text-anchor="middle" font-size="12" font-weight="700" font-family="Roboto Mono" fill="var(--leaf)">2</text><text x="285" y="216" text-anchor="middle" font-size="10.5" font-family="Roboto">Low</text>
+        </svg>
+      </div>
+    </div>
+
+    <h3>2. Defect Trend Across the Cycle</h3>
+    <svg class="chart" viewBox="0 0 480 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Line chart of defects opened versus closed across four sprints, backlog trending down from 4 to 4 with a peak of 5">
+      <line x1="45" y1="220" x2="460" y2="220" stroke="var(--border)" stroke-width="1.5"/>
+      <line x1="45" y1="220" x2="45" y2="40" stroke="var(--border)" stroke-width="1.5"/>
+      <text x="20" y="74" font-size="10" font-family="Roboto Mono" fill="var(--muted)">5</text>
+      <text x="20" y="134" font-size="10" font-family="Roboto Mono" fill="var(--muted)">3</text>
+      <text x="20" y="194" font-size="10" font-family="Roboto Mono" fill="var(--muted)">1</text>
+      <polyline points="60,70 180,130 300,160 420,190" fill="none" stroke="var(--cherry)" stroke-width="2.5"/>
+      <polyline points="60,190 180,160 300,160 420,160" fill="none" stroke="var(--leaf)" stroke-width="2.5"/>
+      <circle cx="60" cy="70" r="4" fill="var(--cherry)"/><circle cx="180" cy="130" r="4" fill="var(--cherry)"/><circle cx="300" cy="160" r="4" fill="var(--cherry)"/><circle cx="420" cy="190" r="4" fill="var(--cherry)"/>
+      <circle cx="60" cy="190" r="4" fill="var(--leaf)"/><circle cx="180" cy="160" r="4" fill="var(--leaf)"/><circle cx="300" cy="160" r="4" fill="var(--leaf)"/><circle cx="420" cy="160" r="4" fill="var(--leaf)"/>
+      <text x="60" y="238" text-anchor="middle" font-size="11" font-family="Roboto">Sprint 1</text>
+      <text x="180" y="238" text-anchor="middle" font-size="11" font-family="Roboto">Sprint 2</text>
+      <text x="300" y="238" text-anchor="middle" font-size="11" font-family="Roboto">Sprint 3</text>
+      <text x="420" y="238" text-anchor="middle" font-size="11" font-family="Roboto">Sprint 4</text>
+      <circle cx="330" cy="50" r="5" fill="var(--cherry)"/><text x="340" y="54" font-size="11" font-family="Roboto">Opened (11 total)</text>
+      <circle cx="330" cy="68" r="5" fill="var(--leaf)"/><text x="340" y="72" font-size="11" font-family="Roboto">Closed (7 total)</text>
+    </svg>
+    <div class="svgcaption">Backlog opened at 5, peaked, and closed the cycle at 4 open defects &mdash; matching the sprint defect log in Document 5.</div>
+
+    <h3>3. Defect Lifecycle in This Release</h3>
+    <svg class="diagram" viewBox="0 0 850 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="State diagram of the defect lifecycle: New, Triaged, In Progress, Fixed, Verified, Closed, with branches to Rejected and Reopened">
+      <defs>
+        <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker>
+        <marker id="arrowamber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--amber)"/></marker>
+      </defs>
+      <g font-family="Roboto" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">
+        <rect x="15" y="40" width="110" height="46" rx="8" fill="var(--berry)"/><text x="70" y="67">New</text>
+        <rect x="150" y="40" width="110" height="46" rx="8" fill="var(--berry)"/><text x="205" y="67">Triaged</text>
+        <rect x="285" y="40" width="110" height="46" rx="8" fill="var(--berry)"/><text x="340" y="67">In Progress</text>
+        <rect x="420" y="40" width="110" height="46" rx="8" fill="var(--amber)"/><text x="475" y="67">Fixed</text>
+        <rect x="555" y="40" width="110" height="46" rx="8" fill="var(--leaf)"/><text x="610" y="67">Verified</text>
+        <rect x="700" y="40" width="120" height="46" rx="8" fill="var(--leaf)"/><text x="760" y="67">Closed</text>
+        <rect x="150" y="150" width="110" height="42" rx="8" fill="var(--muted)"/><text x="205" y="176">Rejected</text>
+      </g>
+      <line x1="125" y1="63" x2="150" y2="63" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+      <line x1="260" y1="63" x2="285" y2="63" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+      <line x1="395" y1="63" x2="420" y2="63" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+      <line x1="530" y1="63" x2="555" y2="63" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+      <line x1="665" y1="63" x2="700" y2="63" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+      <line x1="205" y1="86" x2="205" y2="150" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arrow2)"/>
+      <path d="M610,86 C610,175 340,175 340,86" fill="none" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrowamber)"/>
+      <text x="475" y="205" text-anchor="middle" font-size="11" font-family="Roboto Mono" fill="var(--amber)">Reopened if verification fails</text>
+    </svg>
+    <div class="svgcaption">DEF-001 is currently <strong>Open</strong>, awaiting the In Progress &rarr; Fixed &rarr; Verified path in regression cycle 2. DEF-002, 003, 005&ndash;007, 009, 010 have reached Verified/Closed.</div>
+
+    <h3>4. Evidence Behind the Recommendation</h3>
+    <table class="data">
+      <thead><tr><th>Evidence</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Requirement coverage</td><td>100% (12/12) &mdash; see <a href="#doc-rtm">Document 4</a></td></tr>
+        <tr><td>Bed Pressure Forecaster</td><td>All linked defects (DEF-002, DEF-006, DEF-007) Verified. No open Critical/High against this feature.</td></tr>
+        <tr><td>Discharge Readiness Predictor</td><td>DEF-001 (Critical, Open) directly affects this feature's core promise &mdash; a trustworthy, once-only alert.</td></tr>
+        <tr><td>Dashboard performance</td><td>DEF-004 (High, Open) &mdash; P95 latency 3.4s vs. 2.0s target, affects both features' clinician-facing views.</td></tr>
+        <tr><td>Security &amp; RBAC</td><td>DEF-009 Verified. TC-016, TC-017, TC-023 all passing.</td></tr>
+        <tr><td>Accessibility</td><td>DEF-005 Verified. TC-022 passing.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>5. Ship / No-Ship Recommendation</h3>
+    <div class="callout warn">
+      <div class="calltitle">Recommendation: Conditional Ship</div>
+      <div>
+        <strong>Ship the Bed Pressure Forecaster</strong> to all three acute hospitals &mdash; its test evidence is clean: 100% of linked test cases passing, no open Critical/High defects, non-functional targets met.<br><br>
+        <strong>Hold the Discharge Readiness Predictor's notification path</strong> from live ward rollout until DEF-001 (Critical &mdash; duplicate coordinator alerts) is fixed and TC-009 passes in regression cycle 2. Continue running it in shadow mode (scoring computed and logged, but no coordinator notifications sent) so real-world score accuracy keeps accruing evidence without the alert-fatigue risk.<br><br>
+        DEF-004 (dashboard P95 latency) should be fixed before either feature reaches a ward with more than 200 concurrent staff sessions; Trustline's three largest sites qualify and are sequenced last in the rollout plan for this reason.
+      </div>
+    </div>
+    <div class="callout info">
+      <div class="calltitle">Why this is the architect's call to make, not QA's alone</div>
+      <div>QA's evidence says "two features, two different risk profiles." The decision to split the ship &mdash; rather than block the whole release on one Critical defect, or ship both features and accept the alert-fatigue risk &mdash; is a judgment call about acceptable risk that belongs at the architect level, made <em>from</em> this evidence, not around it.</div>
+    </div>
+
+  </div>
+  <table class="doc-signoff">
+    <thead><tr><th style="width:20%;">Role</th><th style="width:26%;">Name</th><th style="width:27%;">Signature</th><th>Date</th></tr></thead>
+    <tbody>
+      <tr><td>Prepared by</td><td>QA Lead, Trustline Digital</td><td>&mdash;</td><td>2026-08-25</td></tr>
+      <tr><td>Reviewed by</td><td>Clinical Safety Officer</td><td>&mdash;</td><td>2026-08-25</td></tr>
+      <tr><td>Approved by</td><td>AI Solution Architect</td><td>&mdash;</td><td>2026-08-26</td></tr>
+    </tbody>
+  </table>
+  <div class="doc-footer"><span>Trustline Health Network &middot; CarePath AI Test Summary Report &middot; TSR-CPAI-014 v1.0</span><span>Internal &mdash; Confidential</span></div>
+</section>
+
+<section id="doc-coverage" class="doc-shell" data-doc-id="doc-coverage">
+  <div class="doc-toolbar no-print">
+    <h2>7. Coverage Matrix</h2>
+    <div class="doc-actions">
+      <button class="btn-secondary" type="button" onclick="downloadDoc('doc-coverage','CarePathAI_CoverageMatrix.html','Coverage Matrix — CarePath AI v1.4.0')">Download HTML</button>
+      <button class="btn-tertiary" type="button" onclick="printDoc('doc-coverage')">Print / Save as PDF</button>
+      <button class="btn-primary" type="button" onclick="downloadCSV('coverage')">Export CSV</button>
+    </div>
+  </div>
+  <div class="doc-cover">
+    <img class="doc-logo" alt="Colaberry">
+    <div class="doc-cover-text">
+      <p class="doc-kicker">Trustline Health Network &middot; CarePath AI</p>
+      <h1>Coverage Matrix</h1>
+      <p class="doc-sub">Component &times; test type, with the gap between "has a test" and "is verified passing"</p>
+    </div>
+  </div>
+  <table class="doc-control">
+    <tr><th>Document ID</th><td>CM-CPAI-014</td><th>Version</th><td>1.0</td></tr>
+    <tr><th>Owner</th><td>QA Lead, Trustline Digital</td><th>Status</th><td><span class="tag tag-approved">Approved</span></td></tr>
+    <tr><th>Date</th><td>2026-08-25</td><th>Classification</th><td>Internal &mdash; Confidential</td></tr>
+  </table>
+  <div class="doc-body">
+
+    <h3>1. Coverage vs. Verified, by Component</h3>
+    <p style="font-size:13px;color:var(--muted);">"Coverage" means at least one test exists. "Verified" means the linked tests are currently passing. A component can be fully covered and still not fully verified &mdash; that gap is exactly where an open defect lives.</p>
+    <svg class="chart" viewBox="0 0 900 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grouped bar chart of test coverage percent versus verified-passing percent for eight CarePath AI components">
+      <line x1="35" y1="260" x2="880" y2="260" stroke="var(--border)" stroke-width="1.5"/>
+      <line x1="35" y1="260" x2="35" y2="55" stroke="var(--border)" stroke-width="1.5"/>
+      <text x="30" y="64" text-anchor="end" font-size="10" font-family="Roboto Mono" fill="var(--muted)">100%</text>
+      <text x="30" y="164" text-anchor="end" font-size="10" font-family="Roboto Mono" fill="var(--muted)">50%</text>
+
+      <rect x="50" y="60" width="28" height="200" fill="var(--berry)"/><rect x="82" y="60" width="28" height="200" fill="var(--leaf)"/>
+      <text x="80" y="278" text-anchor="middle" font-size="10" font-family="Roboto">Discharge</text>
+      <rect x="155" y="60" width="28" height="200" fill="var(--berry)"/><rect x="187" y="60" width="28" height="200" fill="var(--leaf)"/>
+      <text x="185" y="278" text-anchor="middle" font-size="10" font-family="Roboto">Bed Fcast</text>
+      <rect x="260" y="60" width="28" height="200" fill="var(--berry)"/><rect x="292" y="126" width="28" height="134" fill="var(--cherry)"/>
+      <text x="290" y="278" text-anchor="middle" font-size="10" font-family="Roboto">Notify Svc</text>
+      <rect x="365" y="60" width="28" height="200" fill="var(--berry)"/><rect x="397" y="60" width="28" height="200" fill="var(--leaf)"/>
+      <text x="395" y="278" text-anchor="middle" font-size="10" font-family="Roboto">RBAC</text>
+      <rect x="470" y="60" width="28" height="200" fill="var(--berry)"/><rect x="502" y="160" width="28" height="100" fill="var(--cherry)"/>
+      <text x="500" y="278" text-anchor="middle" font-size="10" font-family="Roboto">Dash Perf</text>
+      <rect x="575" y="60" width="28" height="200" fill="var(--berry)"/><rect x="607" y="60" width="28" height="200" fill="var(--leaf)"/>
+      <text x="605" y="278" text-anchor="middle" font-size="10" font-family="Roboto">A11y</text>
+      <rect x="680" y="60" width="28" height="200" fill="var(--berry)"/><rect x="712" y="60" width="28" height="200" fill="var(--leaf)"/>
+      <text x="710" y="278" text-anchor="middle" font-size="10" font-family="Roboto">Encrypt</text>
+      <rect x="785" y="60" width="28" height="200" fill="var(--berry)"/><rect x="817" y="76" width="28" height="184" fill="var(--amber)"/>
+      <text x="815" y="278" text-anchor="middle" font-size="10" font-family="Roboto">Audit Log</text>
+
+      <rect x="640" y="300" width="12" height="12" fill="var(--berry)"/><text x="657" y="310" font-size="11" font-family="Roboto">Test Coverage</text>
+      <rect x="770" y="300" width="12" height="12" fill="var(--leaf)"/><text x="787" y="310" font-size="11" font-family="Roboto">Verified &ge;95%</text>
+    </svg>
+    <div class="svgcaption">Every component is 100% covered (blue). Green/amber/red verified bars show where open defects are still eroding confidence &mdash; red &lt;70%, amber 70&ndash;94%, green &ge;95%.</div>
+
+    <h3>2. Full Matrix</h3>
+    <div class="tablewrap">
+    <table class="data" id="coveragetable">
+      <thead><tr><th>Component</th><th>Functional</th><th>Negative</th><th>Boundary</th><th>Idempotency</th><th>Performance</th><th>Security</th><th>Accessibility</th><th>Coverage</th><th>Verified</th></tr></thead>
+      <tbody>
+        <tr><td>Discharge Readiness Predictor</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>100%</td><td><span class="tag tag-verified">100%</span></td></tr>
+        <tr><td>Bed Pressure Forecaster</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>100%</td><td><span class="tag tag-verified">100%</span></td></tr>
+        <tr><td>Notification Service</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&#10003;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>100%</td><td><span class="tag tag-critical">67%</span></td></tr>
+        <tr><td>RBAC / Access Control</td><td>&mdash;</td><td>&#10003;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&#10003;</td><td>&mdash;</td><td>100%</td><td><span class="tag tag-verified">100%</span></td></tr>
+        <tr><td>Dashboard Performance</td><td>&mdash;</td><td>&mdash;</td><td>&#10003;</td><td>&mdash;</td><td>&#10003;</td><td>&mdash;</td><td>&mdash;</td><td>100%</td><td><span class="tag tag-critical">50%</span></td></tr>
+        <tr><td>Accessibility</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&#10003;</td><td>100%</td><td><span class="tag tag-verified">100%</span></td></tr>
+        <tr><td>Encryption / Data Protection</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&#10003;</td><td>&mdash;</td><td>100%</td><td><span class="tag tag-verified">100%</span></td></tr>
+        <tr><td>Audit Logging</td><td>&#10003;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>100%</td><td><span class="tag tag-high">92%</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="callout good">
+      <div class="calltitle">No orphan tests, no orphan requirements</div>
+      <div>Cross-referenced against <a href="#doc-rtm">Document 4</a>: every one of the 23 test cases in <a href="#doc-cases">Document 3</a> appears in exactly one requirement's row, and every requirement has at least one. This matrix is the same evidence as the RTM, viewed by component and test type instead of by requirement ID &mdash; useful for spotting that a whole component (like Notification Service) leans on a single idempotency test rather than a defense-in-depth mix.</div>
+    </div>
+  </div>
+  <table class="doc-signoff">
+    <thead><tr><th style="width:20%;">Role</th><th style="width:26%;">Name</th><th style="width:27%;">Signature</th><th>Date</th></tr></thead>
+    <tbody>
+      <tr><td>Prepared by</td><td>AI Coding Agent</td><td>&mdash;</td><td>2026-08-25</td></tr>
+      <tr><td>Reviewed by</td><td>QA Lead, Trustline Digital</td><td>&mdash;</td><td>2026-08-25</td></tr>
+      <tr><td>Approved by</td><td>AI Solution Architect</td><td>&mdash;</td><td>2026-08-26</td></tr>
+    </tbody>
+  </table>
+  <div class="doc-footer"><span>Trustline Health Network &middot; CarePath AI Coverage Matrix &middot; CM-CPAI-014 v1.0</span><span>Internal &mdash; Confidential</span></div>
+</section>
+
+<section id="ask">
+  <div class="eyebrow">Interactive &middot; Works Offline</div>
+  <h2>Ask the Guide</h2>
+  <p class="lede">Type a question in plain language. This assistant matches it against the guide's own content &mdash; no external API, no internet connection required &mdash; and shows you the most relevant answer with a link to the full section.</p>
+  <div class="ask-shell">
+    <div class="ask-input-row">
+      <input id="askinput" type="text" placeholder="e.g. what's the difference between severity and priority?" autocomplete="off">
+      <button id="askbtn" type="button">Ask</button>
+    </div>
+    <div class="ask-chips" id="askchips"></div>
+    <div class="ask-answer" id="askanswer">
+      <div class="aq" id="askq"></div>
+      <div class="aa" id="aska"></div>
+      <a class="ajump" id="askjump" href="#">Jump to this section &rarr;</a>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer class="sitefoot">
+  <div><img class="doc-logo" alt="Colaberry" style="height:22px;"></div>
+  <div>&copy; 2026 Colaberry, Inc. &middot; QA Engineer Field Guide &middot; Enterprise AI Leadership Accelerator &middot; Built for AI Solution Architect certification</div>
+  <div style="margin-top:6px;">This is a training artifact built against a fictional initiative (Trustline Health Network &middot; CarePath AI). No real patient data was used or referenced.</div>
+</footer>
+
+<script id="deepdive-metadata" type="application/json">
+{
+  "guide_type": "QA Engineer Field Guide",
+  "curriculum_type": "deep_dive",
+  "week": 6,
+  "discipline": "QA Engineer",
+  "student_id": "chukseneh",
+  "project_id": "qa-field-guide-trustline-health-carepath-ai",
+  "repository": "https://github.com/chukseneh/architect-workspace",
+  "generated_by": "Claude Code",
+  "generated_date": "2026-09-11",
+  "version": "1.0.0",
+  "build_number": "1"
+}
+</script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Logo injection (avoids repeating a 25KB data URI everywhere) ---------- */
+  var LOGO_SRC = document.querySelector('header.topbar .logo').getAttribute('src');
+  document.querySelectorAll('img.doc-logo').forEach(function(img){ img.src = LOGO_SRC; });
+
+  /* ---------- Theme toggle ---------- */
+  var themeBtn = document.getElementById('themetoggle');
+  function applyStoredTheme(){
+    var t = null;
+    try { t = localStorage.getItem('qafg-theme'); } catch(e){}
+    if(t === 'dark' || t === 'light'){
+      document.documentElement.setAttribute('data-theme', t);
+      themeBtn.textContent = t === 'dark' ? 'Light mode' : 'Dark mode';
+    }
+  }
+  applyStoredTheme();
+  themeBtn.addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    themeBtn.textContent = next === 'dark' ? 'Light mode' : 'Dark mode';
+    try { localStorage.setItem('qafg-theme', next); } catch(e){}
+  });
+
+  /* ---------- Active nav link on scroll ---------- */
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('nav.sidebar a'));
+  var sections = navLinks.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  function updateActive(){
+    var y = window.scrollY + 110;
+    var current = sections[0];
+    sections.forEach(function(s){ if(s.offsetTop <= y) current = s; });
+    navLinks.forEach(function(a){
+      a.classList.toggle('active', current && a.getAttribute('href') === '#' + current.id);
+    });
+  }
+  window.addEventListener('scroll', updateActive, {passive:true});
+  updateActive();
+
+  /* ---------- Search ---------- */
+  var searchbox = document.getElementById('searchbox');
+  var searchcount = document.getElementById('searchcount');
+  var navItems = Array.prototype.slice.call(document.querySelectorAll('nav.sidebar li'));
+  var allSections = Array.prototype.slice.call(document.querySelectorAll('main > section'));
+
+  function normalize(s){ return (s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+
+  function runSearch(){
+    var q = normalize(searchbox.value);
+    if(!q){
+      navItems.forEach(function(li){ li.classList.remove('navhidden'); });
+      allSections.forEach(function(s){ s.classList.remove('searchdim','matched'); });
+      searchcount.textContent = '';
+      return;
+    }
+    var terms = q.split(' ').filter(Boolean);
+    var matchCount = 0;
+    navItems.forEach(function(li){
+      var a = li.querySelector('a');
+      if(!a) return;
+      var hay = normalize(a.getAttribute('data-kw') + ' ' + a.textContent);
+      var hit = terms.some(function(t){ return hay.indexOf(t) !== -1; });
+      li.classList.toggle('navhidden', !hit);
+      if(hit) matchCount++;
+    });
+    allSections.forEach(function(s){
+      var hay = normalize(s.textContent).slice(0, 6000);
+      var hit = terms.every(function(t){ return hay.indexOf(t) !== -1; }) || terms.some(function(t){ return hay.indexOf(t) !== -1 && t.length > 3; });
+      s.classList.toggle('searchdim', !hit);
+      s.classList.toggle('matched', hit);
+    });
+    searchcount.textContent = matchCount + ' topic' + (matchCount===1?'':'s');
+  }
+  searchbox.addEventListener('input', runSearch);
+  searchbox.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      var firstVisible = navItems.find(function(li){ return !li.classList.contains('navhidden'); });
+      if(firstVisible){ var a = firstVisible.querySelector('a'); if(a){ window.location.hash = a.getAttribute('href'); } }
+    }
+  });
+
+  /* ---------- Download standalone document ---------- */
+  window.downloadDoc = function(sectionId, filename, title){
+    var section = document.getElementById(sectionId);
+    var clone = section.cloneNode(true);
+    clone.querySelectorAll('.no-print').forEach(function(el){ el.remove(); });
+    clone.classList.remove('print-target');
+    var styleText = document.querySelector('style').innerHTML;
+    var html = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">' +
+      '<title>' + title + '</title>' +
+      '<style>' + styleText + ' body.standalone-doc{padding:28px;background:var(--surface-alt);} ' +
+      '.doc-page{max-width:960px;margin:0 auto;box-shadow:0 0 0 1px var(--border);border-radius:12px;overflow:hidden;}</style>' +
+      '</head><body class="standalone-doc"><div class="doc-page">' + clone.outerHTML + '</div></body></html>';
+    var blob = new Blob([html], {type:'text/html;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  };
+
+  /* ---------- Print / Save as PDF (scoped to one document) ---------- */
+  window.printDoc = function(sectionId){
+    document.querySelectorAll('.doc-shell').forEach(function(el){
+      el.classList.toggle('print-target', el.id === sectionId);
+    });
+    document.body.setAttribute('data-print-target', sectionId);
+    window.print();
+  };
+  window.addEventListener('afterprint', function(){
+    document.body.removeAttribute('data-print-target');
+    document.querySelectorAll('.doc-shell').forEach(function(el){ el.classList.remove('print-target'); });
+  });
+
+  /* ---------- CSV export ---------- */
+  function toCSV(rows){
+    return rows.map(function(r){
+      return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(',');
+    }).join('\r\n');
+  }
+  function downloadCSVFile(filename, rows){
+    var csv = toCSV(rows);
+    var blob = new Blob(['﻿' + csv], {type:'text/csv;charset=utf-8;'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  }
+
+  var CSV_DATA = {
+    cases: {
+      filename: 'CarePathAI_TestCases.csv',
+      rows: [
+        ['TC ID','Requirement','Title','Type','Given','When','Then','Priority'],
+        ['TC-001','REQ-001','Score computed each cycle','Positive','50 inpatients are currently admitted across Trustline','the nightly scoring batch runs','all 50 patients have a Discharge Readiness Score (0-100) recorded for that date','P1'],
+        ['TC-002','REQ-001','Late admission still scored','Boundary','a patient is admitted 1 minute before the nightly batch cutoff','the batch runs','that patient receives a score in the same cycle, not the next one','P2'],
+        ['TC-003','REQ-002','Threshold flags at 80','Positive',"a patient's computed score is exactly 80",'scoring completes','the patient is flagged Ready to Plan and the ward coordinator is notified','P1'],
+        ['TC-004','REQ-002','Just below threshold not flagged','Boundary',"a patient's computed score is 79",'scoring completes','the patient is NOT flagged Ready to Plan','P2'],
+        ['TC-005','REQ-002','Notification scoped to ward','Negative','a coordinator has no assigned ward relationship to Ward 6C','a Ward 6C patient crosses the Ready to Plan threshold','that coordinator does NOT receive the notification','P2'],
+        ['TC-006','REQ-003','Event-triggered recompute','Positive','a new lab result is posted for an admitted patient','the triggering event fires',"the patient's score is recomputed within 15 minutes",'P2'],
+        ['TC-007','REQ-003','Non-triggering event ignored','Negative','a routine vitals note (non-triggering) is added','the note is saved','no recompute is forced before the next scheduled cycle','P3'],
+        ['TC-008','REQ-006','No duplicate score records','Idempotency','the nightly batch already ran successfully for 2026-08-20','an operator re-triggers the batch for the same date with identical inputs','no duplicate score records are created (DB unique constraint holds)','P1'],
+        ['TC-009','REQ-006','No duplicate notifications on retry','Idempotency','the batch partially failed after scoring but before notification, then was retried','the retry completes','each Ready to Plan notification is sent exactly once (maps to DEF-001)','P1'],
+        ['TC-010','REQ-004','Forecast generated with CI','Positive','Ward 4B has admission and discharge history for the trailing 14 days','the forecast job runs','24/48/72h occupancy forecasts are produced, each with a populated confidence interval','P1'],
+        ['TC-011','REQ-004','Empty ward forecasts cleanly','Boundary','Ward 9A has zero admitted patients','the forecast job runs','the forecast returns 0% occupancy, never null or NaN','P2'],
+        ['TC-012','REQ-004','Decommissioned ward rejected','Negative','Ward 2C was decommissioned last quarter',"a forecast is requested for Ward 2C's ID",'the API returns a clear validation error, never a stale cached forecast','P3'],
+        ['TC-013','REQ-005','Surge triggers at 92%','Positive',"Ward 4B's forecast occupancy is exactly 92.0%",'the forecast job runs','a Surge Protocol Recommendation is created for Ward 4B','P1'],
+        ['TC-014','REQ-005','Just below threshold, no surge','Boundary',"Ward 4B's forecast occupancy is 91.9%",'the forecast job runs','no Surge Protocol Recommendation is created','P2'],
+        ['TC-015','REQ-005','No duplicate surge alerts','Idempotency','Ward 4B was already flagged for Surge Protocol in the prior run and is still above threshold','the next forecast run also produces >=92%','the recommendation is not re-issued (deduped by ward+horizon+date)','P2'],
+        ['TC-016','REQ-007','RBAC blocks clinical notes','Negative','a user is authenticated with the Ward Clerk role','they call the discharge notes API for a patient','access is denied; only the summary view is returned, never full clinical notes','P1'],
+        ['TC-017','REQ-007','Unauthenticated call rejected','Security','no valid session token is presented','a request hits the scoring endpoint','the API returns 401 with no patient data in the response body','P1'],
+        ['TC-018','REQ-008','Dashboard P95 latency','Performance','500 concurrent simulated users are querying the dashboard','a k6 load test runs for 10 minutes','P95 response latency is <=2000ms','P1'],
+        ['TC-019','REQ-008','Stress at 110% of target','Boundary','550 concurrent simulated users (110% of target) are querying the dashboard','the load test runs','no 5xx errors occur; the system remains responsive','P2'],
+        ['TC-020','REQ-009','Recommendations are auditable','Positive','a recommendation (score or Surge Protocol) is generated','it is written to the audit log','the log entry includes rationale text and a populated model_version field','P2'],
+        ['TC-021','REQ-010','Graceful fallback on outage','Negative','the scoring model service is unreachable',"the dashboard requests a patient's score",'the last-known-good score is shown, clearly labeled as stale, and on-call is alerted within 5 minutes','P1'],
+        ['TC-022','REQ-011','Contrast meets WCAG AA','Accessibility','any text/background pair on the clinician dashboard','an axe-core scan plus manual audit is run','contrast ratio is >=4.5:1 for normal text (WCAG 2.1 AA)','P2'],
+        ['TC-023','REQ-012','PHI encrypted at rest & in transit','Security','PHI fields exist in the database and in API traffic','a config scan and a packet capture are performed','data at rest uses AES-256; data in transit uses TLS 1.2+, with no plaintext PHI observed','P1']
+      ]
+    },
+    rtm: {
+      filename: 'CarePathAI_TraceabilityMatrix.csv',
+      rows: [
+        ['Req ID','Requirement','Test Case(s)','Types Covered','Coverage Status'],
+        ['REQ-001','Calculate a Discharge Readiness Score (0-100) for every admitted inpatient once every 24 hours','TC-001, TC-002','Positive, Boundary','Covered'],
+        ['REQ-002',"Flag patients scoring >=80 as Ready to Plan and notify the ward's discharge coordinator",'TC-003, TC-004, TC-005','Positive, Boundary, Negative','Covered'],
+        ['REQ-003','Recompute score within 15 minutes of a triggering clinical event','TC-006, TC-007','Positive, Negative','Covered'],
+        ['REQ-004','Forecast ward-level bed occupancy for 24/48/72h with a documented confidence interval','TC-010, TC-011, TC-012','Positive, Boundary, Negative','Covered'],
+        ['REQ-005','Trigger a Surge Protocol Recommendation when forecast occupancy exceeds 92% for any ward','TC-013, TC-014, TC-015','Positive, Boundary, Idempotency','Covered'],
+        ['REQ-006','Nightly batch scoring must be idempotent - no duplicate records or notifications on re-run','TC-008, TC-009','Idempotency','Covered - TC-009 blocked on DEF-001'],
+        ['REQ-007','Never expose PHI to an unauthorized role; RBAC enforced at the API layer','TC-016, TC-017','Negative, Security','Covered'],
+        ['REQ-008','Dashboard queries respond within 2s P95 at up to 500 concurrent users','TC-018, TC-019','Performance, Boundary','Covered - TC-018 failing (DEF-004)'],
+        ['REQ-009','Log every AI-generated recommendation with rationale and model version','TC-020','Positive','Covered - partial pass (DEF-008)'],
+        ['REQ-010','Degrade gracefully to last-known-good score if the scoring service is unavailable; alert on-call within 5 minutes','TC-021','Negative, Resilience','Covered'],
+        ['REQ-011','Clinician dashboard meets WCAG 2.1 AA','TC-022','Accessibility','Covered'],
+        ['REQ-012','All PHI encrypted in transit and at rest','TC-023','Security','Covered']
+      ]
+    },
+    coverage: {
+      filename: 'CarePathAI_CoverageMatrix.csv',
+      rows: [
+        ['Component','Functional','Negative','Boundary','Idempotency','Performance','Security','Accessibility','Coverage %','Verified %'],
+        ['Discharge Readiness Predictor','Y','Y','Y','Y','','','','100','100'],
+        ['Bed Pressure Forecaster','Y','Y','Y','Y','','','','100','100'],
+        ['Notification Service','','','','Y','','','','100','67'],
+        ['RBAC / Access Control','','Y','','','','Y','','100','100'],
+        ['Dashboard Performance','','','Y','','Y','','','100','50'],
+        ['Accessibility','','','','','','','Y','100','100'],
+        ['Encryption / Data Protection','','','','','','Y','','100','100'],
+        ['Audit Logging','Y','','','','','','','100','92']
+      ]
+    },
+    defects: {
+      filename: 'CarePathAI_DefectLog.csv',
+      rows: [
+        ['ID','Title','Severity','Priority','Component','Status'],
+        ['DEF-001','Duplicate discharge-ready notifications after batch retry','Critical','P1','Notification Service','Open'],
+        ['DEF-002','Bed Pressure Forecaster returns stale confidence interval after model redeploy','High','P2','Scoring Service','Verified'],
+        ['DEF-003','Discharge score not recalculated within 15-min SLA after lab result event','High','P2','Event Trigger Pipeline','Verified'],
+        ['DEF-004','Dashboard P95 latency 3.4s under 500 concurrent users (target <=2s)','High','P2','Dashboard API','Open'],
+        ['DEF-005','Surge Protocol banner color fails WCAG AA contrast (3.8:1, needs 4.5:1)','Medium','P3','Clinician Dashboard UI','Verified'],
+        ['DEF-006','Referral triage score displays a negative value on malformed input','Medium','P3','Referral Triage API','Verified'],
+        ['DEF-007','Ward occupancy tile shows NaN% when a ward has zero admitted patients','Medium','P3','Bed Pressure UI','Verified'],
+        ['DEF-008','Audit log missing model_version field on 2% of sampled recommendation records','Medium','P2','Audit Logging Service','Open'],
+        ['DEF-009','RBAC allows Ward Clerk role to view PHI-level discharge notes (summary only intended)','High','P1','Access Control Layer','Verified'],
+        ['DEF-010','KPI tile animation flickers on Safari 16','Low','P4','Dashboard UI','Verified'],
+        ['DEF-011','Coverage matrix CSV export omits UTF-8 BOM, mis-rendering accented ward names in Excel','Low','P4','Reporting Export','Open']
+      ]
+    }
+  };
+  window.downloadCSV = function(kind){
+    var d = CSV_DATA[kind];
+    if(!d) return;
+    downloadCSVFile(d.filename, d.rows);
+  };
+
+  /* ---------- Ask the Guide (offline Q&A) ---------- */
+  var QA = [
+    {q:"What is the difference between a test strategy, a test plan, and test cases?", a:"A Test Strategy is the program-wide approach to quality. A Test Plan is what's being tested this specific release, with what resources, by when. Test Cases are the exact Given/When/Then steps that prove one behavior works. Strategy is the constitution; the Plan is this release's law under it; Cases are the individual rulings.", section:"strategy-vs-plan"},
+    {q:"What is the testing pyramid?", a:"A budget for test investment: roughly 70% fast, cheap unit tests; 20% integration tests; 10% slow, expensive end-to-end tests. An AI-generated suite that's mostly E2E tests has an inverted pyramid and is a process violation, not just inefficient.", section:"pyramid"},
+    {q:"What is idempotency and why does it matter?", a:"Idempotency means running the same operation twice produces the same end state, with no duplicate side effects. It matters because retries happen constantly in production - batch jobs, webhooks, network timeouts. DEF-001 in this guide is exactly a missing idempotency test: a batch retry sent a ward coordinator two identical Ready to Plan alerts.", section:"case-types"},
+    {q:"What are the four types of test cases every requirement needs?", a:"Positive (happy path), Negative (malformed input, wrong permissions), Boundary (exact thresholds, off-by-one), and Idempotency (same operation run twice produces no duplicate side effects). Miss any one and you have a specific, known blind spot.", section:"case-types"},
+    {q:"What is Given/When/Then?", a:"A three-part format for acceptance tests: Given the starting state, When the action or trigger happens, Then the expected, checkable outcome. It keeps a test readable by a clinician, a QA engineer, and an AI agent all at once.", section:"gwt"},
+    {q:"What's the difference between severity and priority?", a:"Severity is how bad the technical impact is, judged by QA/engineering. Priority is how urgently it should be fixed, judged by product/architect given business context. They're independent axes - DEF-009 in this guide is High severity (real PHI exposure) and P1 priority (fix before anything else), but they don't have to move together. If every defect in a report is Critical, nobody actually applied either axis.", section:"severity-priority"},
+    {q:"What is traceability and why does it matter?", a:"Traceability is the bidirectional link between requirements and tests: every requirement has at least one test (no orphan requirements), and every test traces to a requirement (no orphan tests). A blank Test Case ID cell in a Requirements Traceability Matrix is a gap you should not ship past without a documented reason.", section:"traceability"},
+    {q:"What is shift-left testing?", a:"Moving quality checks as early as possible in the lifecycle - writing acceptance criteria before a story is estimated, unit tests landing in the same commit as the logic, CI blocking merge on a broken build. The later a defect is caught, the more it costs to fix.", section:"shift-left"},
+    {q:"What is regression testing versus exploratory testing?", a:"Regression testing re-runs previously-passing tests after a change to prove nothing broke - scripted and automatable. Exploratory testing is unscripted, skilled investigation looking for failure modes nobody thought to write a case for. DEF-004 (dashboard latency) and DEF-011 (CSV encoding) were both found exploratory, not by a scripted case.", section:"regression-exploratory"},
+    {q:"What is the ship or no-ship recommendation for CarePath AI?", a:"Conditional Ship: ship the Bed Pressure Forecaster to all three acute hospitals (clean test evidence, no open Critical/High defects). Hold the Discharge Readiness Predictor's notification path in shadow mode until DEF-001 (Critical, duplicate coordinator alerts) is fixed and TC-009 passes. Fix DEF-004 (dashboard latency) before rollout to the three largest sites.", section:"doc-summary"},
+    {q:"What caused DEF-001?", a:"The Notification Service had no idempotency key check before dispatch. The batch scheduler correctly deduped the scoring write itself (TC-008 passed), but that idempotency key was never propagated to the downstream notification call, so a retry after a DB timeout sent the ward coordinator two identical Ready to Plan alerts.", section:"doc-defect"},
+    {q:"What is the test pass rate for this release?", a:"82.6% - 19 of 23 executed test cases passed, 3 failed, 1 was blocked. Full breakdown, including the donut chart, is in the Test Summary Report (Document 6).", section:"doc-summary"},
+    {q:"How many requirements does CarePath AI have and are they all covered?", a:"12 requirements (REQ-001 through REQ-012). All 12 have at least one linked, passing-or-tested test case - 100% requirement coverage, shown in the Requirements Traceability Matrix (Document 4).", section:"doc-rtm"},
+    {q:"What is a good KPI to track defect leakage?", a:"Defect leakage rate = defects found in production / (defects found in test + defects found in production). It answers: is testing actually catching problems before customers do, or are things slipping through?", section:"kpis"},
+    {q:"What should an architect look for when reviewing an AI-generated test suite?", a:"The ten-point Architect's Review Lens: requirement coverage with no gaps, positive/negative/boundary/idempotency variants (not just happy path), numeric non-functional targets, both severity and priority on every defect, a pyramid-shaped automation mix, an explicit cited ship/no-ship call, no orphan tests, documented failure paths, proven idempotency on side effects, and evidence you could independently argue against if you disagreed.", section:"architect-lens"},
+    {q:"What is functional versus non-functional testing?", a:"Functional testing asks whether the system does the right thing (correct score, correct access). Non-functional testing asks whether it keeps doing the right thing under real conditions - performance, security, accessibility, resilience - and every non-functional target in this guide carries a specific number, never just an adjective like 'fast' or 'secure'.", section:"func-nonfunc"},
+    {q:"What is CarePath AI?", a:"Trustline Health Network's AI-powered clinical operations module. It has two capabilities: the Discharge Readiness Predictor, which scores inpatients daily on likelihood of safe discharge and notifies coordinators, and the Bed Pressure Forecaster, which predicts ward occupancy 24-72 hours ahead and recommends a Surge Protocol when occupancy crosses 92%.", section:"initiative"},
+    {q:"How many test cases are there and what's the mix?", a:"23 test cases total: 6 positive, 5 negative, 5 boundary, 3 idempotency, and 4 non-functional (performance, security, accessibility). Every one traces to a requirement - zero orphan tests.", section:"doc-cases"},
+    {q:"What is the automation ratio for this release?", a:"70% - 16 of the 23 test cases are automated, matching the Test Strategy's target automation ratio.", section:"kpis"},
+    {q:"What does the coverage matrix show that the RTM doesn't?", a:"The RTM traces requirements to tests. The Coverage Matrix shows the same evidence by component and test type instead, and adds a second dimension: the gap between 'has a test' (Coverage, always 100%) and 'is currently verified passing' (Verified %, which drops where an open defect lives - Notification Service at 67%, Dashboard Performance at 50%).", section:"doc-coverage"},
+    {q:"What is a defect lifecycle?", a:"The states a defect moves through: New, Triaged, In Progress, Fixed, Verified, Closed - with branches to Rejected (from Triaged) and Reopened (if verification fails after Fixed/Verified). See the state diagram in the Test Summary Report.", section:"doc-summary"},
+    {q:"What is good testing versus bad testing?", a:"Good testing covers every requirement including the risky parts, mixes positive/negative/boundary/idempotency, uses numeric non-functional targets, records distinct severity and priority, and ends in an explicit cited ship/no-ship call. Bad testing covers only the easy parts, is happy-path only, uses vague non-functional language, marks everything Critical, and leaves you to guess the verdict.", section:"good-vs-bad"},
+    {q:"Why healthcare as the example industry?", a:"Healthcare operations gives the full teaching surface in one scenario: real numeric non-functional targets (latency, uptime), a genuine security boundary (PHI/RBAC), a batch job that must be idempotent because retries are inevitable, and a ship decision with real stakes if it's wrong.", section:"initiative"},
+    {q:"How do I download one of the documents?", a:"Every document (Test Strategy through Coverage Matrix) has its own toolbar with a Download HTML button (a complete, styled, standalone copy of that document) and a Print / Save as PDF button. The four tabular documents also have an Export CSV button.", section:"welcome"}
+  ];
+
+  var askInput = document.getElementById('askinput');
+  var askBtn = document.getElementById('askbtn');
+  var askAnswer = document.getElementById('askanswer');
+  var askQ = document.getElementById('askq');
+  var askA = document.getElementById('aska');
+  var askJump = document.getElementById('askjump');
+  var askChips = document.getElementById('askchips');
+
+  var SAMPLE_QUESTIONS = [
+    "What's the difference between severity and priority?",
+    "What is idempotency?",
+    "What's the ship recommendation?",
+    "What caused DEF-001?",
+    "What is the testing pyramid?"
+  ];
+  SAMPLE_QUESTIONS.forEach(function(sq){
+    var chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'ask-chip'; chip.textContent = sq;
+    chip.addEventListener('click', function(){ askInput.value = sq; answerQuestion(sq); });
+    askChips.appendChild(chip);
+  });
+
+  var STOPWORDS = {"the":1,"a":1,"an":1,"is":1,"are":1,"of":1,"to":1,"and":1,"what":1,"why":1,"how":1,"does":1,"do":1,"i":1,"in":1,"for":1,"this":1,"on":1,"it":1,"vs":1,"versus":1,"or":1};
+  function tokenize(s){
+    return normalize(s).split(' ').filter(function(t){ return t.length > 2 && !STOPWORDS[t]; });
+  }
+  function scoreEntry(entry, qTokens){
+    var hay = tokenize(entry.q + ' ' + entry.a);
+    var hitSet = {};
+    var score = 0;
+    qTokens.forEach(function(t){
+      if(hay.indexOf(t) !== -1 && !hitSet[t]){ score += 1; hitSet[t] = true; }
+    });
+    if(normalize(entry.q) === normalize(qTokens.join(' '))) score += 5;
+    return score;
+  }
+  function answerQuestion(text){
+    var qTokens = tokenize(text);
+    if(!qTokens.length) return;
+    var best = null, bestScore = 0;
+    QA.forEach(function(entry){
+      var s = scoreEntry(entry, qTokens);
+      if(s > bestScore){ bestScore = s; best = entry; }
+    });
+    if(!best || bestScore === 0){
+      askQ.textContent = 'You asked: "' + text + '"';
+      askA.textContent = "No confident match in the guide's content for that phrasing. Try one of the suggested questions above, or use the search box to browse by topic.";
+      askJump.style.display = 'none';
+      askAnswer.classList.add('show');
+      return;
+    }
+    askQ.textContent = 'Closest match: "' + best.q + '"';
+    askA.textContent = best.a;
+    askJump.style.display = 'inline-block';
+    askJump.setAttribute('href', '#' + best.section);
+    askAnswer.classList.add('show');
+  }
+  askBtn.addEventListener('click', function(){ answerQuestion(askInput.value); });
+  askInput.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ answerQuestion(askInput.value); } });
+
+})();
+</script>
+</body>
+</html>

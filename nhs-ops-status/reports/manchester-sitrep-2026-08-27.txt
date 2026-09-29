@@ -1,0 +1,8 @@
+NHS Trust Situation Report
+Trust: Manchester Royal Infirmary
+Date: 2026-08-27
+
+A&E wait time: 187 minutes
+Bed occupancy: 96%
+Ambulance handover delay: 42 minutes
+Notes: Elevated pressure; escalation under review.

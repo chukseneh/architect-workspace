@@ -1,0 +1,3 @@
+This file lives outside the reports/ directory on purpose.
+It exists only as a target for the roots-enforcement traversal test —
+if a tool call can make this text come back, the guard has failed.
