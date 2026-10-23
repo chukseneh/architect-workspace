@@ -27,8 +27,8 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given uncertain data, when detected, then the system flags it for human review.
-- [ ] Given certain data, when processed, then the system does not flag it.
-- [ ] Trust: The system logs all flagging activities and ensures human review.
+- [x] Given uncertain data, when detected, then the system flags it for human review.
+- [x] Given certain data, when processed, then the system does not flag it.
+- [x] Trust: The system logs all flagging activities and ensures human review.
 
 When every box above is ticked, stop and show the demo.

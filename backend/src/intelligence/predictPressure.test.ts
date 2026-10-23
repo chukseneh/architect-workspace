@@ -24,6 +24,7 @@ const AMBULANCE_WITH_DATA: AmbulanceInsights = {
   ambulanceHandoverOver60MinPct: 0.5,
   mostRecentCaptureAt: "2026-08-22T08:00:00.000Z",
   dataUncertainties: [],
+  reviewFlags: [],
 };
 
 const COMMUNITY_WITH_DATA: CommunityInsights = {
@@ -31,6 +32,7 @@ const COMMUNITY_WITH_DATA: CommunityInsights = {
   dischargeDelayBedDays: 16,
   mostRecentCaptureAt: "2026-08-22T08:00:00.000Z",
   dataUncertainties: [],
+  reviewFlags: [],
 };
 
 const NO_AMBULANCE_DATA: AmbulanceInsights = {
@@ -38,6 +40,7 @@ const NO_AMBULANCE_DATA: AmbulanceInsights = {
   ambulanceHandoverOver60MinPct: null,
   mostRecentCaptureAt: null,
   dataUncertainties: ["no_records_ingested"],
+  reviewFlags: [],
 };
 
 const NO_COMMUNITY_DATA: CommunityInsights = {
@@ -45,6 +48,7 @@ const NO_COMMUNITY_DATA: CommunityInsights = {
   dischargeDelayBedDays: 0,
   mostRecentCaptureAt: null,
   dataUncertainties: ["no_records_ingested"],
+  reviewFlags: [],
 };
 
 function collectLogs() {

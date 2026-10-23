@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import {
   TrustIntegrityReport,
+  TrustLogReadEntry,
   TrustLogRecordInput,
   TrustLogRecordResult,
   TrustLogger,
@@ -17,6 +18,7 @@ import {
  */
 export class FakeTrustLogger implements TrustLogger {
   readonly records: TrustLogRecordInput[] = [];
+  private readonly entries: TrustLogReadEntry[] = [];
   failNextWrite = false;
   private readonly transactionIdsByKey = new Map<string, string>();
 
@@ -34,10 +36,22 @@ export class FakeTrustLogger implements TrustLogger {
     const transactionId = randomUUID();
     this.transactionIdsByKey.set(input.idempotencyKey, transactionId);
     this.records.push(input);
+    this.entries.push({
+      transactionId,
+      idempotencyKey: input.idempotencyKey,
+      processType: input.processType,
+      processName: input.processName,
+      outcome: input.outcome,
+      context: input.context ?? {},
+    });
     return { transactionId, replayed: false };
   }
 
   async verifyIntegrity(): Promise<TrustIntegrityReport> {
     return { valid: true, entriesChecked: this.records.length, brokenAtIndex: null };
+  }
+
+  async readEntries(): Promise<TrustLogReadEntry[]> {
+    return [...this.entries];
   }
 }

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { appendFile, mkdir, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import {
   TrustIntegrityReport,
@@ -27,32 +27,43 @@ export const DEFAULT_TRUST_LOG_PATH = join(process.cwd(), "data", "trust-log.jso
  * access can still edit the file) — it only guarantees tampering is
  * detectable, which is the failure mode this story asks for.
  *
- * Concurrency note: `record()` calls on one instance are serialized via an
- * in-process write queue (see `writeQueue` below) — STORY-010 found that two
- * concurrent callers sharing one instance (e.g. `Promise.all`-ed independent
- * ingestions) could both read the file before either appended, producing two
- * entries with the same `previousEntryHash` and breaking the chain. This
- * does not lock the file against a second *process* writing at the same
- * time — out of scope for this walking skeleton, flagged rather than
+ * Concurrency note: `record()` calls are serialized through an in-process
+ * write queue shared by every instance pointing at the same file (see
+ * `writeQueues` below). STORY-010 found that two concurrent callers could
+ * both read the file before either appended, producing two entries with the
+ * same `previousEntryHash` and breaking the chain. The first fix queued per
+ * instance, but most call sites build a fresh instance per call when none is
+ * injected, so two concurrent dashboard requests still raced (seen in the
+ * live log on 2026-09-19). Keying the queue on the resolved path closes that.
+ * This does not lock the file against a second *process* writing at the
+ * same time — out of scope for this walking skeleton, flagged rather than
  * silently assumed away.
  */
 export class FileTrustLogger implements TrustLogger {
-  /** Chains every record() call after the previous one's file read+append has settled, regardless of outcome. */
-  private writeQueue: Promise<void> = Promise.resolve();
+  /** Per resolved file path: chains every record() call after the previous one's read+append has settled, regardless of outcome. */
+  private static readonly writeQueues = new Map<string, Promise<void>>();
 
-  constructor(private readonly filePath: string) {}
+  private readonly queueKey: string;
+
+  constructor(private readonly filePath: string) {
+    this.queueKey = resolve(filePath);
+  }
 
   record(input: TrustLogRecordInput): Promise<TrustLogRecordResult> {
-    const result = this.writeQueue.then(
+    const queue = FileTrustLogger.writeQueues.get(this.queueKey) ?? Promise.resolve();
+    const result = queue.then(
       () => this.recordSerialized(input),
       () => this.recordSerialized(input),
     );
     // Keep the queue moving even when this call fails, without letting that
     // failure surface as an unhandled rejection on the queue itself — the
     // real outcome is still delivered to the caller via `result`.
-    this.writeQueue = result.then(
-      () => undefined,
-      () => undefined,
+    FileTrustLogger.writeQueues.set(
+      this.queueKey,
+      result.then(
+        () => undefined,
+        () => undefined,
+      ),
     );
     return result;
   }
@@ -122,7 +133,7 @@ export class FileTrustLogger implements TrustLogger {
   }
 
   /** Malformed or unparseable lines are treated as tampering evidence, not silently skipped. */
-  private async readEntries(): Promise<TrustLogEntry[]> {
+  async readEntries(): Promise<TrustLogEntry[]> {
     let raw: string;
     try {
       raw = await readFile(this.filePath, "utf-8");

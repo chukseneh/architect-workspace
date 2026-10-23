@@ -2,7 +2,13 @@ import { CommunityDischargeRecord } from "./types";
 import { DEFAULT_TRUST_LOG_PATH, FileTrustLogger } from "../trustSpine/fileTrustLogger";
 import { TrustLogger } from "../trustSpine/types";
 import { fromCommunityDischargeRecord } from "../uncertaintyFlagging/fromCommunityDischargeRecord";
-import { detectDataUncertainty } from "../uncertaintyFlagging/detectDataUncertainty";
+import {
+  buildReviewFlags,
+  ReviewFlag,
+  runUncertaintyCheck,
+  SyncDataUncertaintyDetector,
+  UncertaintyCheck,
+} from "../uncertaintyFlagging/reviewFlags";
 
 /**
  * STORY-009 integration: how often a discharge-delay record is expected
@@ -21,6 +27,8 @@ export interface CommunityInsights {
   mostRecentCaptureAt: string | null;
   /** Deterministic flags for a human to review — the project guardrail against silent uncertainty. */
   dataUncertainties: string[];
+  /** Every dataUncertainties code as a pending review item for a person (STORY-009, REQ-013). */
+  reviewFlags: ReviewFlag[];
 }
 
 export interface GenerateCommunityInsightsOptions {
@@ -35,6 +43,8 @@ export interface GenerateCommunityInsightsOptions {
   idempotencyKey: string;
   /** Defaults to a FileTrustLogger at DEFAULT_TRUST_LOG_PATH; inject a fake in tests. */
   trustLogger?: TrustLogger;
+  /** Defaults to detectDataUncertainty; inject a throwing one in tests to exercise the fail-safe path. */
+  uncertaintyDetector?: SyncDataUncertaintyDetector;
 }
 
 export interface GenerateCommunityInsightsResult {
@@ -64,6 +74,8 @@ export async function generateCommunityInsights(
   const now = options.now ?? new Date();
   const staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;
   const dataUncertainties: string[] = [];
+  const uncertaintyChecks: UncertaintyCheck[] = [];
+  const flagReasons: Record<string, string> = {};
 
   if (records.length === 0) {
     dataUncertainties.push("no_records_ingested");
@@ -83,32 +95,28 @@ export async function generateCommunityInsights(
   // STORY-009 integration: same reasoning as ambulance's generateInsights --
   // a batch of discharge-delay records is a historical event log, so only
   // the most-recent record (the same one stale_data above already
-  // identifies) is checked, not every individual historical event. Calls
-  // detectDataUncertainty directly, not flagForReview(), so this function's
-  // own "logged exactly once" trust-spine contract stays intact.
+  // identifies) is checked, not every individual historical event. Uses
+  // the fail-safe runUncertaintyCheck and logs the check inside this
+  // function's single trust-log entry, so its "logged exactly once"
+  // trust-spine contract stays intact.
   if (mostRecentCaptureAt !== null) {
     const mostRecentRecord = records.find((record) => record.capturedAt === mostRecentCaptureAt)!;
     const mapped = fromCommunityDischargeRecord(mostRecentRecord, {
       expectedUpdateFrequencyMinutes: DISCHARGE_DELAY_EXPECTED_UPDATE_FREQUENCY_MINUTES,
       now,
     });
-    try {
-      const recordUncertainty = detectDataUncertainty(mapped);
-      if (recordUncertainty.uncertain) {
-        dataUncertainties.push(`most_recent_discharge_uncertain:${recordUncertainty.category}`);
-      }
-    } catch (error) {
-      console.error(
-        JSON.stringify({
-          timestamp: new Date().toISOString(),
-          level: "error",
-          service: "backend",
-          event: "discharge_record_uncertainty_check_failed",
-          error_class: "FlagEvaluationError",
-          context: { recordId: mostRecentRecord.recordId, errorMessage: error instanceof Error ? error.message : String(error) },
-        }),
-      );
-      dataUncertainties.push("most_recent_discharge_check_failed");
+    const check = runUncertaintyCheck(mapped, {
+      source: "community",
+      subject: mostRecentRecord.recordId,
+      detector: options.uncertaintyDetector,
+    });
+    uncertaintyChecks.push(check.summary);
+    if (check.result.uncertain) {
+      const code = check.mechanismFailure
+        ? "most_recent_discharge_check_failed"
+        : `most_recent_discharge_uncertain:${check.result.category}`;
+      dataUncertainties.push(code);
+      flagReasons[code] = check.result.reason;
     }
   }
 
@@ -119,6 +127,7 @@ export async function generateCommunityInsights(
     dischargeDelayBedDays,
     mostRecentCaptureAt,
     dataUncertainties,
+    reviewFlags: buildReviewFlags("community", options.idempotencyKey, dataUncertainties, flagReasons),
   };
 
   const trustLogger = options.trustLogger ?? new FileTrustLogger(DEFAULT_TRUST_LOG_PATH);
@@ -127,7 +136,12 @@ export async function generateCommunityInsights(
     processType: "prediction",
     processName: "generateCommunityInsights",
     outcome: "success",
-    context: { recordCount: insights.recordCount, dataUncertaintyCount: dataUncertainties.length },
+    context: {
+      recordCount: insights.recordCount,
+      dataUncertaintyCount: dataUncertainties.length,
+      uncertaintyChecks,
+      pendingReviewFlags: insights.reviewFlags,
+    },
   });
 
   return { insights, transactionId };

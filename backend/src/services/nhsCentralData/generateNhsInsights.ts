@@ -2,7 +2,13 @@ import { NhsCentralDataRecord } from "./types";
 import { DEFAULT_TRUST_LOG_PATH, FileTrustLogger } from "../trustSpine/fileTrustLogger";
 import { TrustLogger } from "../trustSpine/types";
 import { fromNhsCentralDataRecord } from "../uncertaintyFlagging/fromNhsCentralDataRecord";
-import { detectDataUncertainty } from "../uncertaintyFlagging/detectDataUncertainty";
+import {
+  buildReviewFlags,
+  ReviewFlag,
+  runUncertaintyCheck,
+  SyncDataUncertaintyDetector,
+  UncertaintyCheck,
+} from "../uncertaintyFlagging/reviewFlags";
 
 /**
  * STORY-009 integration: how often the ambulance-handover metric is
@@ -23,6 +29,8 @@ export interface NhsCentralDataInsights {
   mostRecentUpdateAt: string | null;
   /** Deterministic flags for a human to review — the project guardrail against silent uncertainty. */
   dataUncertainties: string[];
+  /** Every dataUncertainties code as a pending review item for a person (STORY-009, REQ-013). */
+  reviewFlags: ReviewFlag[];
 }
 
 export interface GenerateNhsInsightsOptions {
@@ -37,6 +45,8 @@ export interface GenerateNhsInsightsOptions {
   idempotencyKey: string;
   /** Defaults to a FileTrustLogger at DEFAULT_TRUST_LOG_PATH; inject a fake in tests. */
   trustLogger?: TrustLogger;
+  /** Defaults to detectDataUncertainty; inject a throwing one in tests to exercise the fail-safe path. */
+  uncertaintyDetector?: SyncDataUncertaintyDetector;
 }
 
 export interface GenerateNhsInsightsResult {
@@ -66,6 +76,8 @@ export async function generateNhsInsights(
   const now = options.now ?? new Date();
   const staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;
   const dataUncertainties: string[] = [];
+  const uncertaintyChecks: UncertaintyCheck[] = [];
+  const flagReasons: Record<string, string> = {};
 
   if (records.length === 0) {
     dataUncertainties.push("no_records_ingested");
@@ -86,32 +98,27 @@ export async function generateNhsInsights(
   // record, each NHS record is its own ICB -- so every record is checked
   // independently rather than picking one representative record, since one
   // ICB's data being stale/implausible shouldn't be masked by others being
-  // fine. Calls detectDataUncertainty directly, not the full flagForReview()
-  // orchestrator, for the same "don't double this function's logged-exactly-
-  // once trust-spine contract" reason as GP PMS's generateInsights.
+  // fine. Uses the fail-safe runUncertaintyCheck and logs every
+  // check inside this function's single trust-log entry, for the same
+  // "logged exactly once" reason as GP PMS's generateInsights.
   for (const record of records) {
     const mapped = fromNhsCentralDataRecord(record, {
       metric: "ambulanceHandoverOver60MinPct",
       expectedUpdateFrequencyMinutes: AMBULANCE_HANDOVER_EXPECTED_UPDATE_FREQUENCY_MINUTES,
       now,
     });
-    try {
-      const metricUncertainty = detectDataUncertainty(mapped);
-      if (metricUncertainty.uncertain) {
-        dataUncertainties.push(`icb_metric_uncertain:${record.icbName}:${metricUncertainty.category}`);
-      }
-    } catch (error) {
-      console.error(
-        JSON.stringify({
-          timestamp: new Date().toISOString(),
-          level: "error",
-          service: "backend",
-          event: "icb_metric_uncertainty_check_failed",
-          error_class: "FlagEvaluationError",
-          context: { icbName: record.icbName, errorMessage: error instanceof Error ? error.message : String(error) },
-        }),
-      );
-      dataUncertainties.push(`icb_metric_check_failed:${record.icbName}`);
+    const check = runUncertaintyCheck(mapped, {
+      source: "nhsCentralData",
+      subject: record.icbName,
+      detector: options.uncertaintyDetector,
+    });
+    uncertaintyChecks.push(check.summary);
+    if (check.result.uncertain) {
+      const code = check.mechanismFailure
+        ? `icb_metric_check_failed:${record.icbName}`
+        : `icb_metric_uncertain:${record.icbName}:${check.result.category}`;
+      dataUncertainties.push(code);
+      flagReasons[code] = check.result.reason;
     }
   }
 
@@ -127,6 +134,7 @@ export async function generateNhsInsights(
     ),
     mostRecentUpdateAt,
     dataUncertainties,
+    reviewFlags: buildReviewFlags("nhsCentralData", options.idempotencyKey, dataUncertainties, flagReasons),
   };
 
   const trustLogger = options.trustLogger ?? new FileTrustLogger(DEFAULT_TRUST_LOG_PATH);
@@ -135,7 +143,12 @@ export async function generateNhsInsights(
     processType: "prediction",
     processName: "generateNhsInsights",
     outcome: "success",
-    context: { recordCount: insights.recordCount, dataUncertaintyCount: dataUncertainties.length },
+    context: {
+      recordCount: insights.recordCount,
+      dataUncertaintyCount: dataUncertainties.length,
+      uncertaintyChecks,
+      pendingReviewFlags: insights.reviewFlags,
+    },
   });
 
   return { insights, transactionId };

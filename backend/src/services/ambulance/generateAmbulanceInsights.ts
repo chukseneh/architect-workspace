@@ -2,7 +2,13 @@ import { AmbulanceHandoverRecord } from "./types";
 import { DEFAULT_TRUST_LOG_PATH, FileTrustLogger } from "../trustSpine/fileTrustLogger";
 import { TrustLogger } from "../trustSpine/types";
 import { fromAmbulanceHandoverRecord } from "../uncertaintyFlagging/fromAmbulanceHandoverRecord";
-import { detectDataUncertainty } from "../uncertaintyFlagging/detectDataUncertainty";
+import {
+  buildReviewFlags,
+  ReviewFlag,
+  runUncertaintyCheck,
+  SyncDataUncertaintyDetector,
+  UncertaintyCheck,
+} from "../uncertaintyFlagging/reviewFlags";
 
 const OVER_THRESHOLD_MINUTES = 60;
 
@@ -23,6 +29,8 @@ export interface AmbulanceInsights {
   mostRecentCaptureAt: string | null;
   /** Deterministic flags for a human to review — the project guardrail against silent uncertainty. */
   dataUncertainties: string[];
+  /** Every dataUncertainties code as a pending review item for a person (STORY-009, REQ-013). */
+  reviewFlags: ReviewFlag[];
 }
 
 export interface GenerateAmbulanceInsightsOptions {
@@ -37,6 +45,8 @@ export interface GenerateAmbulanceInsightsOptions {
   idempotencyKey: string;
   /** Defaults to a FileTrustLogger at DEFAULT_TRUST_LOG_PATH; inject a fake in tests. */
   trustLogger?: TrustLogger;
+  /** Defaults to detectDataUncertainty; inject a throwing one in tests to exercise the fail-safe path. */
+  uncertaintyDetector?: SyncDataUncertaintyDetector;
 }
 
 export interface GenerateAmbulanceInsightsResult {
@@ -66,6 +76,8 @@ export async function generateAmbulanceInsights(
   const now = options.now ?? new Date();
   const staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;
   const dataUncertainties: string[] = [];
+  const uncertaintyChecks: UncertaintyCheck[] = [];
+  const flagReasons: Record<string, string> = {};
 
   if (records.length === 0) {
     dataUncertainties.push("no_records_ingested");
@@ -88,32 +100,27 @@ export async function generateAmbulanceInsights(
   // reading would be. So this checks only the same most-recent record the
   // stale_data check above already identifies, mirroring that check's own
   // "is our most recent data too old" semantics rather than flagging every
-  // individual historical event. Calls detectDataUncertainty directly, not
-  // flagForReview(), so this function's own "logged exactly once"
-  // trust-spine contract stays intact.
+  // individual historical event. Uses the fail-safe runUncertaintyCheck and
+  // logs the check inside this function's single trust-log entry, so its
+  // "logged exactly once" trust-spine contract stays intact.
   if (mostRecentCaptureAt !== null) {
     const mostRecentRecord = records.find((record) => record.capturedAt === mostRecentCaptureAt)!;
     const mapped = fromAmbulanceHandoverRecord(mostRecentRecord, {
       expectedUpdateFrequencyMinutes: HANDOVER_EXPECTED_UPDATE_FREQUENCY_MINUTES,
       now,
     });
-    try {
-      const recordUncertainty = detectDataUncertainty(mapped);
-      if (recordUncertainty.uncertain) {
-        dataUncertainties.push(`most_recent_handover_uncertain:${recordUncertainty.category}`);
-      }
-    } catch (error) {
-      console.error(
-        JSON.stringify({
-          timestamp: new Date().toISOString(),
-          level: "error",
-          service: "backend",
-          event: "handover_record_uncertainty_check_failed",
-          error_class: "FlagEvaluationError",
-          context: { recordId: mostRecentRecord.recordId, errorMessage: error instanceof Error ? error.message : String(error) },
-        }),
-      );
-      dataUncertainties.push("most_recent_handover_check_failed");
+    const check = runUncertaintyCheck(mapped, {
+      source: "ambulance",
+      subject: mostRecentRecord.recordId,
+      detector: options.uncertaintyDetector,
+    });
+    uncertaintyChecks.push(check.summary);
+    if (check.result.uncertain) {
+      const code = check.mechanismFailure
+        ? "most_recent_handover_check_failed"
+        : `most_recent_handover_uncertain:${check.result.category}`;
+      dataUncertainties.push(code);
+      flagReasons[code] = check.result.reason;
     }
   }
 
@@ -127,6 +134,7 @@ export async function generateAmbulanceInsights(
     ambulanceHandoverOver60MinPct,
     mostRecentCaptureAt,
     dataUncertainties,
+    reviewFlags: buildReviewFlags("ambulance", options.idempotencyKey, dataUncertainties, flagReasons),
   };
 
   const trustLogger = options.trustLogger ?? new FileTrustLogger(DEFAULT_TRUST_LOG_PATH);
@@ -135,7 +143,12 @@ export async function generateAmbulanceInsights(
     processType: "prediction",
     processName: "generateAmbulanceInsights",
     outcome: "success",
-    context: { recordCount: insights.recordCount, dataUncertaintyCount: dataUncertainties.length },
+    context: {
+      recordCount: insights.recordCount,
+      dataUncertaintyCount: dataUncertainties.length,
+      uncertaintyChecks,
+      pendingReviewFlags: insights.reviewFlags,
+    },
   });
 
   return { insights, transactionId };

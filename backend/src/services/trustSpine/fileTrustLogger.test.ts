@@ -146,6 +146,27 @@ test("concurrency: concurrent record() calls on one shared instance produce an u
   });
 });
 
+test("concurrency: separate instances on the same file still produce an unbroken hash chain", async () => {
+  await withTempLogger(async (logger, filePath) => {
+    // Most call sites build a fresh FileTrustLogger per call when none is
+    // injected, so two concurrent HTTP requests write through two instances.
+    // This raced in the live log (two entries sharing one previousEntryHash)
+    // until the write queue was keyed on the file path instead of the instance.
+    const inputs = Array.from({ length: 10 }, (_, i) => ({
+      idempotencyKey: `separate-instance-run-${i}`,
+      processType: "prediction" as const,
+      processName: "buildDashboardSnapshot",
+      outcome: "success" as const,
+      context: { i },
+    }));
+
+    await Promise.all(inputs.map((input) => new FileTrustLogger(filePath).record(input)));
+
+    const report = await logger.verifyIntegrity();
+    assert.deepEqual(report, { valid: true, entriesChecked: 10, brokenAtIndex: null });
+  });
+});
+
 test("failure path: an unparseable log line is treated as tampering, not silently skipped", async () => {
   await withTempLogger(async (logger, filePath) => {
     await writeFile(filePath, "not valid json\n", "utf-8");

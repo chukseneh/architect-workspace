@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-export const TrustProcessTypeSchema = z.enum(["ingestion", "prediction"]);
+/** "review" (STORY-009) records a person's decision on a data-uncertainty flag. */
+export const TrustProcessTypeSchema = z.enum(["ingestion", "prediction", "review"]);
 export type TrustProcessType = z.infer<typeof TrustProcessTypeSchema>;
 
 export const TrustOutcomeSchema = z.enum(["success", "failure"]);
@@ -62,9 +63,21 @@ export interface TrustIntegrityReport {
  * today, a database-backed or write-once-storage implementation later,
  * with no ingestion/prediction call site changing.
  */
+/** The fields a reader of the log needs; FileTrustLogger returns full TrustLogEntry objects, which satisfy this. */
+export interface TrustLogReadEntry {
+  transactionId: string;
+  idempotencyKey: string;
+  processType: TrustProcessType;
+  processName: string;
+  outcome: TrustOutcome;
+  context: Record<string, unknown>;
+}
+
 export interface TrustLogger {
   record(input: TrustLogRecordInput): Promise<TrustLogRecordResult>;
   verifyIntegrity(): Promise<TrustIntegrityReport>;
+  /** Every entry in write order. Used to derive the pending-review queue (STORY-009). */
+  readEntries(): Promise<TrustLogReadEntry[]>;
 }
 
 export type TrustSpineErrorClass =

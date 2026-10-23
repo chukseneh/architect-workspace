@@ -3,7 +3,13 @@ import { GpPmsRecord } from "./types";
 import { DEFAULT_TRUST_LOG_PATH, FileTrustLogger } from "../trustSpine/fileTrustLogger";
 import { TrustLogger } from "../trustSpine/types";
 import { fromGpPmsCapacityRecord } from "../uncertaintyFlagging/fromGpPmsRecord";
-import { detectDataUncertainty } from "../uncertaintyFlagging/detectDataUncertainty";
+import {
+  buildReviewFlags,
+  ReviewFlag,
+  runUncertaintyCheck,
+  SyncDataUncertaintyDetector,
+  UncertaintyCheck,
+} from "../uncertaintyFlagging/reviewFlags";
 
 const EXPECTED_RECORD_TYPES = ["appointment", "registration", "capacity"] as const;
 
@@ -35,6 +41,8 @@ export interface GpPmsInsights {
   capacityUtilization: number | null;
   /** Deterministic flags for a human to review — the project guardrail against silent uncertainty. */
   dataUncertainties: string[];
+  /** Every dataUncertainties code as a pending review item for a person (STORY-009, REQ-013). */
+  reviewFlags: ReviewFlag[];
 }
 
 export interface GenerateInsightsOptions {
@@ -49,6 +57,8 @@ export interface GenerateInsightsOptions {
   idempotencyKey: string;
   /** Defaults to a FileTrustLogger at DEFAULT_TRUST_LOG_PATH; inject a fake in tests. */
   trustLogger?: TrustLogger;
+  /** Defaults to detectDataUncertainty; inject a throwing one in tests to exercise the fail-safe path. */
+  uncertaintyDetector?: SyncDataUncertaintyDetector;
 }
 
 export interface GenerateInsightsResult {
@@ -77,6 +87,8 @@ export async function generateInsights(
   const now = options.now ?? new Date();
   const staleAfterMs = options.staleAfterMs ?? DEFAULT_STALE_AFTER_MS;
   const dataUncertainties: string[] = [];
+  const uncertaintyChecks: UncertaintyCheck[] = [];
+  const flagReasons: Record<string, string> = {};
 
   const recordCountsByType: GpPmsInsights["recordCountsByType"] = {
     appointment: 0,
@@ -124,39 +136,26 @@ export async function generateInsights(
     // existing checks above -- it catches a different thing
     // (staleness/plausibility of the metric itself) than
     // capacity_payload_malformed (shape of the payload) or stale_data (age
-    // of the whole batch). Calls detectDataUncertainty directly rather than
-    // the full flagForReview() orchestrator: flagForReview does its own
-    // input validation, timeout guard, and trust-log write, which would
-    // both double this function's "logged exactly once" trust-spine
-    // contract (see the 3 tests that assert it) and duplicate validation
-    // already implied by capacityRecord having come from an
-    // already-schema-validated GpPmsRecord batch. A detector exception is
-    // still handled fail-safe (flag it, never silently drop it), matching
-    // flagForReview's own philosophy, just without a second trust-log entry.
+    // of the whole batch). runUncertaintyCheck is fail-safe (a detector
+    // exception flags the record, never drops it), and its summary goes into
+    // this function's single trust-log entry below, so every check -- clean,
+    // flagged or failed -- is logged without breaking "logged exactly once".
     const mappedCapacity = fromGpPmsCapacityRecord(capacityRecord, {
       expectedUpdateFrequencyMinutes: CAPACITY_EXPECTED_UPDATE_FREQUENCY_MINUTES,
       now,
     });
-    try {
-      const capacityUncertainty = detectDataUncertainty(mappedCapacity);
-      if (capacityUncertainty.uncertain) {
-        dataUncertainties.push(`capacity_metric_uncertain:${capacityUncertainty.category}`);
-      }
-    } catch (error) {
-      // Never swallow: log what actually happened before falling back to
-      // the fail-safe flag, even though detectDataUncertainty is a total
-      // function not expected to reach this branch in practice.
-      console.error(
-        JSON.stringify({
-          timestamp: new Date().toISOString(),
-          level: "error",
-          service: "backend",
-          event: "capacity_uncertainty_check_failed",
-          error_class: "FlagEvaluationError",
-          context: { errorMessage: error instanceof Error ? error.message : String(error) },
-        }),
-      );
-      dataUncertainties.push("capacity_metric_check_failed");
+    const check = runUncertaintyCheck(mappedCapacity, {
+      source: "gpPms",
+      subject: "capacity",
+      detector: options.uncertaintyDetector,
+    });
+    uncertaintyChecks.push(check.summary);
+    if (check.result.uncertain) {
+      const code = check.mechanismFailure
+        ? "capacity_metric_check_failed"
+        : `capacity_metric_uncertain:${check.result.category}`;
+      dataUncertainties.push(code);
+      flagReasons[code] = check.result.reason;
     }
   }
 
@@ -166,6 +165,7 @@ export async function generateInsights(
     mostRecentCaptureAt,
     capacityUtilization,
     dataUncertainties,
+    reviewFlags: buildReviewFlags("gpPms", options.idempotencyKey, dataUncertainties, flagReasons),
   };
 
   const trustLogger = options.trustLogger ?? new FileTrustLogger(DEFAULT_TRUST_LOG_PATH);
@@ -174,7 +174,12 @@ export async function generateInsights(
     processType: "prediction",
     processName: "generateInsights",
     outcome: "success",
-    context: { recordCount: insights.recordCount, dataUncertaintyCount: dataUncertainties.length },
+    context: {
+      recordCount: insights.recordCount,
+      dataUncertaintyCount: dataUncertainties.length,
+      uncertaintyChecks,
+      pendingReviewFlags: insights.reviewFlags,
+    },
   });
 
   return { insights, transactionId };
