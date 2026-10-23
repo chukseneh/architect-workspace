@@ -195,3 +195,48 @@ test("a low budget is honestly reported as exceeded rather than silently passed"
     assert.equal(result.withinBudget, false);
   }
 });
+
+test("trust: an over-budget run is recorded in the trust log as a breach, with how far over it ran", async () => {
+  const trustLogger = new FakeTrustLogger();
+  const result = await runDecisionCycle(baseOptions({ trustLogger, budgetMs: 0, idempotencyKey: "over-budget-run" }));
+
+  assert.equal(result.outcome, "success");
+  const entry = trustLogger.records.find((r) => r.processName === "runDecisionCycle");
+  assert.equal(entry?.errorClass, "BudgetExceededError");
+  assert.equal(entry?.context?.["withinBudget"], false);
+  assert.equal(entry?.context?.["budgetMs"], 0);
+  assert.ok((entry?.context?.["budgetExceededByMs"] as number) >= 0);
+  assert.equal(entry?.context?.["budgetExceededByMs"], entry?.context?.["totalDurationMs"]);
+});
+
+test("trust: a within-budget run logs the default one-hour budget and no breach", async () => {
+  const trustLogger = new FakeTrustLogger();
+  await runDecisionCycle(baseOptions({ trustLogger, idempotencyKey: "within-budget-run" }));
+
+  const entry = trustLogger.records.find((r) => r.processName === "runDecisionCycle");
+  assert.equal(entry?.errorClass, undefined);
+  assert.equal(entry?.context?.["budgetMs"], DEFAULT_DECISION_CYCLE_BUDGET_MS);
+  assert.equal(entry?.context?.["withinBudget"], true);
+  assert.equal(entry?.context?.["budgetExceededByMs"], 0);
+});
+
+for (const [source, overrides] of [
+  ["ambulance", { ambulanceClient: new MockAmbulanceClient({ failureMode: "connection" }) }],
+  ["community", { communityClient: new MockCommunityClient({ failureMode: "connection" }) }],
+] as const) {
+  test(`data processing error: a ${source} ingestion failure short-circuits and logs its budget fields`, async () => {
+    const trustLogger = new FakeTrustLogger();
+    const result = await runDecisionCycle(baseOptions({ trustLogger, ...overrides, idempotencyKey: `${source}-fail-run` }));
+
+    assert.equal(result.outcome, "data_processing_error");
+    if (result.outcome === "data_processing_error") {
+      assert.equal(result.source, source);
+    }
+    assert.equal(trustLogger.records.some((r) => r.processName === "generatePressurePrediction"), false);
+    const entry = trustLogger.records.find((r) => r.processName === "runDecisionCycle");
+    assert.equal(entry?.outcome, "failure");
+    assert.equal(entry?.context?.["budgetMs"], DEFAULT_DECISION_CYCLE_BUDGET_MS);
+    assert.equal(entry?.context?.["withinBudget"], true);
+    assert.ok(Array.isArray(entry?.context?.["stepTimings"]));
+  });
+}

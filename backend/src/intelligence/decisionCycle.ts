@@ -185,16 +185,41 @@ export async function runDecisionCycle(options: DecisionCycleOptions): Promise<D
   const totalDurationMs = Date.now() - overallStart;
   const withinBudget = totalDurationMs <= budgetMs;
 
+  // REQ-014 compliance is checked on every run, not assumed. An over-budget
+  // run still returns its predictions (they are valid, just late; discarding
+  // them would make the decision later still), but the breach is recorded in
+  // the trust log with how far over it ran and raised as a structured
+  // warning, so it cannot pass unnoticed. Not an abort: the per-call
+  // timeoutMs already bounds every external call.
+  const budgetExceededByMs = withinBudget ? 0 : totalDurationMs - budgetMs;
+  if (!withinBudget) {
+    console.warn(
+      JSON.stringify({
+        timestamp: new Date().toISOString(),
+        level: "warn",
+        service: "backend",
+        event: "decision_cycle_over_budget",
+        correlation_id: options.idempotencyKey,
+        duration_ms: totalDurationMs,
+        outcome: "partial",
+        error_class: "BudgetExceededError",
+        context: { icbCount: options.icbNames.length, budgetMs, budgetExceededByMs },
+      }),
+    );
+  }
+
   const { transactionId } = await trustLogger.record({
     idempotencyKey: options.idempotencyKey,
     processType: "prediction",
     processName: "runDecisionCycle",
     outcome: "success",
+    ...(withinBudget ? {} : { errorClass: "BudgetExceededError" }),
     context: {
       icbCount: options.icbNames.length,
       totalDurationMs,
       budgetMs,
       withinBudget,
+      budgetExceededByMs,
       stepTimings,
     },
   });
@@ -214,7 +239,15 @@ export async function runDecisionCycle(options: DecisionCycleOptions): Promise<D
       processName: "runDecisionCycle",
       outcome: "failure",
       errorClass,
-      context: { icbCount: options.icbNames.length, source, totalDurationMs, sourceTransactionId },
+      context: {
+        icbCount: options.icbNames.length,
+        source,
+        totalDurationMs,
+        budgetMs,
+        withinBudget: totalDurationMs <= budgetMs,
+        stepTimings,
+        sourceTransactionId,
+      },
     });
     return { outcome: "data_processing_error", source, errorClass, errorMessage, totalDurationMs, transactionId };
   }

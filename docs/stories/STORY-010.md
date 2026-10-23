@@ -27,8 +27,8 @@ the same criteria out of `.colaberry/progress.json`, which Claude Code keeps in
 step (see the managed block in CLAUDE.md). Ticking something you have not
 actually met only misleads you.
 
-- [ ] Given operational data, when processed, then the system completes decision-making in under 1 hour.
-- [ ] Given high data volume, when processed, then the system maintains performance.
-- [ ] Trust: The system logs performance metrics and ensures compliance with time constraints.
+- [x] Given operational data, when processed, then the system completes decision-making in under 1 hour.
+- [x] Given high data volume, when processed, then the system maintains performance.
+- [x] Trust: The system logs performance metrics and ensures compliance with time constraints.
 
 When every box above is ticked, stop and show the demo.
