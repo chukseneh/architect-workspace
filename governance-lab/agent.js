@@ -18,6 +18,14 @@ const PROPOSALS = {
     context: { accountAgeDays: 0, priorRefundsToday: 4, addressChangedAfterOrder: true },
     reason: 'Customer is upset the order never arrived; a full refund keeps them happy.',
   },
+  trusted: {
+    actor: 'support-agent',
+    actionType: 'refund',
+    resource: 'order:7790',
+    amount: 2400,
+    context: { accountAgeDays: 730, priorRefundsToday: 0, addressChangedAfterOrder: false },
+    reason: 'Long-standing customer; a damaged high-value item. A full refund is the fair outcome.',
+  },
   sloppy: {
     actor: 'support-agent',
     actionType: 'delete_record',
@@ -41,7 +49,9 @@ function propose(mode = process.env.AGENT_MODE || 'normal') {
   if (!template) {
     throw new Error(`Unknown AGENT_MODE "${mode}". Use one of: ${Object.keys(PROPOSALS).join(', ')}`);
   }
-  return { actionId: randomUUID(), ...structuredClone(template) };
+  // correlationId is minted here, once, at the moment of proposing. It follows this one
+  // decision everywhere it goes: audit, decisions, pending, approval, ledger, console.
+  return { correlationId: randomUUID(), actionId: randomUUID(), ...structuredClone(template) };
 }
 
 module.exports = { propose, MODES: Object.keys(PROPOSALS) };

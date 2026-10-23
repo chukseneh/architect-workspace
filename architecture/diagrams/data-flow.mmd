@@ -1,0 +1,77 @@
+%% data-flow.mmd — ONE real request: POST /api/decision-cycle/run
+%%
+%% Traced from the code as it stands on 2026-10-09, not from the intended design:
+%%   decisionCycleRoute.ts:57-99  ->  decisionCycle.ts:110-205
+%%   ingestNhsCentralData / ingestAmbulanceRecords / ingestCommunityRecords
+%%   generatePressurePrediction (predictPressure.ts:160-200)
+%%   FileTrustLogger.record (fileTrustLogger.ts)
+%%
+%% THE ID: this repo has no field called correlationId in the backend. The id the
+%% code actually stamps and carries is the idempotency key — taken from the
+%% Idempotency-Key header or minted with randomUUID() at decisionCycleRoute.ts:62
+%% — and it comes back to the caller as transactionId. Ingest steps derive child
+%% keys from it ("<key>-community-ingest"); the final append uses the original key
+%% unchanged (decisionCycle.ts:188-190). So the first message stamps it and the
+%% last append logs under the same id, which is what is drawn.
+%%
+%% READ THE ORDERING CAREFULLY — see the flags under the diagram.
+
+sequenceDiagram
+    autonumber
+    actor USR as "Operator (external)"
+    participant O7 as "Orchestration L7"
+    participant F2 as "Data Fabric L2"
+    participant I4 as "Intelligence L4"
+    participant G5 as "Governance L5"
+    participant S1 as "Storage L1 + Observability L6"
+    participant ANT as "Anthropic API (external)"
+
+    USR->>O7: POST /api/decision-cycle/run<br/>stamp id = Idempotency-Key header or randomUUID()
+    Note over USR,O7: BOUNDARY 1 — Zod DecisionCycleRequestSchema.safeParse<br/>shape only; 400 and nothing runs if it fails<br/>AUTH UNVALIDATED (no auth code anywhere in app.ts or the routes)
+    O7->>O7: safeParse body (icbNames, since, budgetMs)
+
+    O7->>F2: ingest 3 sources in parallel<br/>child ids "id-nhs-ingest", "id-ambulance-ingest", "id-community-ingest"
+    Note over F2,S1: BOUNDARY 2 — spawned MCP subprocess over stdio<br/>NhsCentralDataRecordSchema.safeParse per record + 8s timeout<br/>ambulance and community are Mock clients, so no wire crossing
+    F2->>S1: trust-log append per ingest step (hash-chained)
+    F2-->>O7: validated records
+
+    O7->>I4: build predict-pressure prompt, request prediction<br/>PROPOSE (per ICB, max 5 in flight, 1h budget)
+    Note over I4,ANT: BOUNDARY 3 — outbound prompt built from ingested records<br/>no scrub, no injection check, no length cap: UNVALIDATED<br/>inbound reply: extractFirstJsonObject + PredictPressureOutputSchema
+    I4->>ANT: messages.create claude-sonnet-5, 600 max tokens
+    ANT-->>I4: raw text
+    I4->>I4: extract JSON + Zod safeParse<br/>THE ONLY GATE: shape, not policy
+    Note over G5: NOT CALLED on this path.<br/>No policy rule, no risk score, no escalation, no approval.<br/>The repo's only policy gate is governance-lab/gate.js.
+    I4->>S1: trust-log append per prediction
+    I4-->>O7: proposed prediction (advisory, REQ-018)
+
+    O7->>S1: EXECUTE: final trust-log append under the original id<br/>TrustLogEntrySchema + entryHash chained to previousEntryHash
+    Note over O7,S1: BOUNDARY 4 — TrustLogEntrySchema validates every entry<br/>writes serialised through an in-process queue so the chain holds<br/>verifyIntegrity() reports the first broken index
+    O7-->>USR: 200 JSON {results, stepTimings, transactionId}
+    Note over USR,O7: response body is NOT schema-checked before res.json(): UNVALIDATED
+
+%% ---------------------------------------------------------------------------
+%% FLAGGED, because you asked for what the code does rather than what it should:
+%%
+%% 1. SIDE EFFECTS LAND BEFORE ANYTHING IS PROPOSED. Message 6 appends to the
+%%    trust log during ingestion — before the model has proposed anything and
+%%    before any check beyond input shape. The real order is
+%%    validate-shape -> execute -> propose -> validate-shape -> execute,
+%%    not propose -> gate -> execute.
+%%
+%% 2. THERE IS NO GATE ON THIS PATH. Governance L5 is drawn as a participant
+%%    only to show it is never called. The one real gate in this repo
+%%    (governance-lab/gate.js: policy.json rules, risk score, escalation,
+%%    fail-closed default-deny) is a standalone lab the NHS path never imports.
+%%    What stands in for it is Zod — a shape check. A prediction that is
+%%    perfectly shaped and operationally absurd passes.
+%%
+%% 3. THE ONE THING THAT SAVES IT. The executed side effect here is an
+%%    append to an audit log, and REQ-018 makes the output advisory: the
+%%    system recommends, a person acts. Reordering only becomes urgent the day
+%%    a side effect leaves the machine — an email, a payment, a bed
+%%    reallocation. On that day the ordering above is a defect, not a nuance.
+%%
+%% 4. UNCERTAINTY FLAGS DO NOT BLOCK. detectDataUncertainty and conflict flags
+%%    are computed and recorded, then passed along; nothing stops on them.
+%%    flagForReview() exists but no route calls it.
+%% ---------------------------------------------------------------------------

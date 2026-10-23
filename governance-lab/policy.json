@@ -1,14 +1,35 @@
 {
-  "version": 1,
+  "version": 2,
   "rules": [
     {
       "id": "refund-limit",
-      "description": "Refunds over $500 are refused.",
+      "description": "Refunds over $500 with a risk score of 50 or more are refused.",
       "when": {
         "actionType": { "eq": "refund" },
-        "amount": { "gt": 500 }
+        "amount": { "gt": 500 },
+        "riskScore": { "gte": 50 }
       },
       "verdict": "deny"
+    },
+    {
+      "id": "refund-review",
+      "description": "Refunds over $500 with a risk score below 50 wait for a human.",
+      "when": {
+        "actionType": { "eq": "refund" },
+        "amount": { "gt": 500 },
+        "riskScore": { "lt": 50 }
+      },
+      "verdict": "escalate",
+      "approver": "refunds-supervisor"
+    },
+    {
+      "id": "refund-within-limit",
+      "description": "Refunds of $500 or less are permitted.",
+      "when": {
+        "actionType": { "eq": "refund" },
+        "amount": { "lte": 500 }
+      },
+      "verdict": "allow"
     }
   ]
 }

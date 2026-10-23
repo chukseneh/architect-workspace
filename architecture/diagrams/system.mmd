@@ -1,0 +1,90 @@
+%% system.mmd — trust boundary and every crossing, derived from
+%% architecture/inventory.md and architecture/seven-layer.md.
+%%
+%% NODE BUDGET: 8 nodes, so 80 inventory components are grouped. What is grouped:
+%%   API   = backend/src/index.ts, app.ts, the 3 routes, decisionCycle.ts        (L7, 6 components)
+%%   INT   = 4 Anthropic clients, wrappers, prompt builders, extractJsonObject,
+%%           prompts/ library, fake clients                                      (L4, 13 components)
+%%   FAB   = nhs-ops-status/server.py, mcp-server/, both MCP clients, the 4
+%%           source pipelines, mock/fake source clients                          (L2, 11 components)
+%%   REC   = trust spine + its write queue, governance-lab audit.js/story.js,
+%%           audit_log.db, trust-log.jsonl, .colaberry/ plan+progress, ledgers,
+%%           uncertainty flagging, structured event log, correlation ids
+%%                                                        (L1 + L5 + L6, ~35 components)
+%%
+%% NOT DRAWN, deliberately: governance-lab/ and reliability-lab/ are standalone
+%% labs with no edge to the NHS request path, so an unconnected node would be
+%% noise. Their data files sit inside REC. Worth knowing: the ONLY policy gate in
+%% this repo is governance-lab/gate.js — there is no policy gate on the NHS path.
+%% Semantic L3 (types.ts, Zod schemas, DATA_CONTRACT.md) is not a node either; it
+%% is the validator named on the boundary arrows rather than a runtime hop.
+%%
+%% The browser SPA sits OUTSIDE the boundary with the operator: frontend/ is our
+%% code but it executes on the client, which is exactly why the server re-validates
+%% every body with Zod. Client-side code is not a thing the server can trust.
+%%
+%% Validators cited, each one real:
+%%   B1 Zod  — DecisionCycleRequestSchema (decisionCycleRoute.ts:16),
+%%             ScenarioRequestSchema (scenarioRoute.ts:14),
+%%             DashboardSnapshotRequestSchema (dashboardRoute.ts)
+%%   B1 auth — grep for auth|jwt|session|bearer|cookie across app.ts and all three
+%%             routes returns NOTHING. app.ts mounts only express.json().
+%%   B2      — no response is schema-checked before res.json(); CLAUDE.md asks for
+%%             it, the code does not do it
+%%   B3      — scenarioRoute.ts:15 caps icbName at 200 chars because it is
+%%             interpolated into the prompt; the decision-cycle prompt is built
+%%             from ingested records with no cap, no scrub, no injection check
+%%   B4      — extractFirstJsonObject + PredictPressureOutputSchema.safeParse
+%%             (predictPressure.ts:166-167); same shape in scenarioSimulator.ts:173
+%%   B5      — FastMCP type-annotated tool params, plus resolve_within_roots()
+%%             (server.py:37) which resolves then compares, so ../ and symlinks fail
+%%   B6      — tool results and the outbound sampling request are serialised as-is
+%%   B7      — server.py only checks isinstance(result.content, TextContent); the
+%%             assessment text itself is passed through unparsed
+%%   B8      — scripts/syncGithubWebhook.sh sets COLABERRY_WEBHOOK_SECRET so the
+%%             PORTAL can verify deliveries; nothing is validated on this side
+%%
+%% LEDGER — 8 crossings. 2 validated, 3 partial, 3 with no validator at all:
+%%   B4 JSON extract + Zod .................... validated
+%%   B5 typed params + resolve_within_roots ... validated
+%%   B1 shape validated, auth missing ......... partial
+%%   B3 one field capped, rest unchecked ...... partial
+%%   B7 isinstance check, content unchecked ... partial
+%%   B2 response body ......................... UNVALIDATED
+%%   B6 outbound tool result + sampling req ... UNVALIDATED
+%%   B8 push sync to portal ................... UNVALIDATED
+%%
+%% The cheapest real fix is B1's missing half: every route is reachable
+%% unauthenticated today, and adding auth does not require touching any
+%% business logic.
+
+flowchart LR
+    OP["NHS operator<br/>+ browser SPA"]
+    ANT["Anthropic API<br/>claude-sonnet-5"]
+    HOST["MCP host<br/>Claude Code / Desktop"]
+    GH["GitHub<br/>+ Colaberry portal"]
+
+    subgraph TRUSTED["Trust boundary"]
+        direction TB
+        API["Orchestration L7<br/>routes + decision cycle"]
+        INT["Intelligence L4<br/>LLM clients + prompts"]
+        FAB["Data Fabric L2<br/>2 MCP servers + 4 pipelines"]
+        REC["Records L1/L5/L6<br/>trust log, SQLite, audit chains"]
+    end
+
+    OP -->|"B1 Zod schema<br/>auth UNVALIDATED"| API
+    API -->|"B2 response UNVALIDATED"| OP
+    INT -->|"B3 200-char cap on one field<br/>otherwise UNVALIDATED"| ANT
+    ANT -->|"B4 JSON extract + Zod"| INT
+    HOST -->|"B5 typed params + roots check"| FAB
+    FAB -->|"B6 tool result + sampling req<br/>UNVALIDATED"| HOST
+    HOST -->|"B7 type check only<br/>text UNVALIDATED"| FAB
+    REC -->|"B8 push sync<br/>UNVALIDATED"| GH
+
+    API --> FAB
+    API --> INT
+    FAB --> REC
+    INT --> REC
+    API --> REC
+
+    style TRUSTED stroke-dasharray: 8 6
