@@ -25,9 +25,16 @@ function pressurePalette(level: string): string {
   return PRESSURE_LEVELS[level] ?? '0';
 }
 
-function BulletPanel({ title, items }: { title: string; items: string[] }) {
+/** Readable UK date and time for the board; falls back to the raw value if it is not a valid timestamp. */
+function formatGeneratedAt(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function BulletPanel({ title, items, variant }: { title: string; items: string[]; variant: 'risks' | 'actions' }) {
   return (
-    <section className="panel">
+    <section className={`panel panel--${variant}`}>
       <h3>{title}</h3>
       {items.length === 0 ? (
         <p className="panel__empty">None reported.</p>
@@ -100,17 +107,23 @@ export function DashboardPage({ entries, fetchSnapshot = fetchDashboardSnapshot 
   return (
     <div className="dashboard">
       <section className="briefing" data-level={pressurePalette(briefing.overall_status)}>
-        <div className="briefing__top">
-          <h2>Leadership briefing</h2>
-          <span className="dashboard__pill" data-testid="overall-status">
-            {briefing.overall_status}
-          </span>
+        <div>
+          <div className="briefing__top">
+            <h2>Leadership briefing</h2>
+            <span className="dashboard__pill" data-testid="overall-status">
+              {briefing.overall_status}
+            </span>
+          </div>
+          <p className="briefing__headline">{briefing.headline}</p>
         </div>
-        <p className="briefing__headline">{briefing.headline}</p>
         <ul className="briefing__counts" aria-label="ICBs by pressure level">
           {(Object.keys(PRESSURE_LEVELS) as Array<keyof typeof briefing.status_counts>).map((level) => (
-            <li key={level} className="dashboard__pill" data-level={pressurePalette(level)}>
-              {level}: {briefing.status_counts[level]}
+            <li key={level} className="briefing__count" data-level={pressurePalette(level)}>
+              <span className="briefing__count-label">
+                {level}
+                <span className="sr-only">:</span>
+              </span>
+              <span className="briefing__count-value">{briefing.status_counts[level]}</span>
             </li>
           ))}
         </ul>
@@ -128,12 +141,12 @@ export function DashboardPage({ entries, fetchSnapshot = fetchDashboardSnapshot 
       )}
 
       <div className="briefing-lists">
-        <BulletPanel title="Top risks" items={briefing.top_risks} />
-        <BulletPanel title="Recommended actions" items={briefing.recommended_actions} />
+        <BulletPanel title="Top risks" items={briefing.top_risks} variant="risks" />
+        <BulletPanel title="Recommended actions" items={briefing.recommended_actions} variant="actions" />
       </div>
 
-      <section aria-labelledby="icb-heading">
-        <h3 id="icb-heading">ICB status</h3>
+      <section className="icb-section" aria-labelledby="icb-heading">
+        <h3 id="icb-heading" className="section-label">ICB status</h3>
         <ul className="icb-grid">
           {snapshot.metrics.map((metric) => (
             <li key={metric.icbName} className="icb-card" data-level={opelPalette(metric.currentOpelLevel)}>
@@ -160,7 +173,9 @@ export function DashboardPage({ entries, fetchSnapshot = fetchDashboardSnapshot 
         </ul>
       </section>
 
-      <p className="dashboard__meta">Generated at {snapshot.generatedAt}</p>
+      <p className="dashboard__meta">
+        Generated at <time dateTime={snapshot.generatedAt}>{formatGeneratedAt(snapshot.generatedAt)}</time>
+      </p>
     </div>
   );
 }

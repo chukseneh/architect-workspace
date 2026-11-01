@@ -16,11 +16,26 @@ const DEMO_ENTRIES: IcbDashboardEntry[] = [
 
 function App() {
   return (
-    <main>
-      <h1>AI Healthcare Operations Command Centre</h1>
-      <DashboardPage entries={DEMO_ENTRIES} />
-      <SimulatorPage entries={DEMO_ENTRIES} />
-    </main>
+    <>
+      <header className="app-header">
+        <div className="app-header__inner">
+          <div className="app-header__brand">
+            <span className="app-header__mark" aria-hidden="true">
+              N
+            </span>
+            <div>
+              <p className="app-header__eyebrow">NEXUS AI · Executive Command Dashboard</p>
+              <h1>AI Healthcare Operations Command Centre</h1>
+            </div>
+          </div>
+          <span className="app-header__badge">Sample data · not live</span>
+        </div>
+      </header>
+      <main className="app-main">
+        <DashboardPage entries={DEMO_ENTRIES} />
+        <SimulatorPage entries={DEMO_ENTRIES} />
+      </main>
+    </>
   );
 }
 

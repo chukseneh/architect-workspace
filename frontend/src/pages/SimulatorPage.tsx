@@ -136,110 +136,112 @@ export function SimulatorPage({ entries, simulate = simulateScenario }: Simulato
 
   return (
     <section className="simulator" aria-labelledby="simulator-heading">
-      <h2 id="simulator-heading">What-if simulator</h2>
-      <p className="simulator__advisory">
-        Advisory only. This projects how one action might change an ICB&apos;s pressure so a person can weigh it. It does
-        not recommend or trigger anything, and the projection is a model&apos;s estimate, not a measurement.
-      </p>
+      <div className="simulator__card">
+        <h2 id="simulator-heading">What-if simulator</h2>
+        <p className="simulator__advisory">
+          Advisory only. This projects how one action might change an ICB&apos;s pressure so a person can weigh it. It does
+          not recommend or trigger anything, and the projection is a model&apos;s estimate, not a measurement.
+        </p>
 
-      {entries.length === 0 ? (
-        <p className="simulator__empty">No ICBs are available to simulate.</p>
-      ) : (
-        <form className="simulator__form" onSubmit={run}>
-          <SelectField
-            id="sim-icb"
-            label="ICB"
-            value={icbName}
-            options={entries.map((entry) => ({ value: entry.icbName, label: entry.icbName }))}
-            onChange={chooseIcb}
-          />
-          <SelectField
-            id="sim-pressure"
-            label="Current pressure level"
-            value={pressure}
-            options={PRESSURE_LEVEL_OPTIONS}
-            onChange={edit(setPressure)}
-          />
-          <SelectField
-            id="sim-driver"
-            label="Primary driver"
-            value={driver}
-            options={PRIMARY_DRIVER_OPTIONS}
-            onChange={edit(setDriver)}
-          />
-          <SelectField
-            id="sim-scenario"
-            label="Scenario to test"
-            value={scenario}
-            options={SCENARIO_OPTIONS}
-            onChange={edit(setScenario)}
-          />
-          <button type="submit" className="simulator__run" disabled={state.status === 'running'}>
-            {state.status === 'running' ? 'Simulating…' : 'Run simulation'}
-          </button>
-        </form>
-      )}
-
-      <div className="simulator__result" aria-live="polite">
-        {state.status === 'running' && <p role="status">Running the simulation…</p>}
-
-        {state.status === 'error' && (
-          <div role="alert" className="simulator__error">
-            <p>Simulation failed: {state.message}</p>
-          </div>
+        {entries.length === 0 ? (
+          <p className="simulator__empty">No ICBs are available to simulate.</p>
+        ) : (
+          <form className="simulator__form" onSubmit={run}>
+            <SelectField
+              id="sim-icb"
+              label="ICB"
+              value={icbName}
+              options={entries.map((entry) => ({ value: entry.icbName, label: entry.icbName }))}
+              onChange={chooseIcb}
+            />
+            <SelectField
+              id="sim-pressure"
+              label="Current pressure level"
+              value={pressure}
+              options={PRESSURE_LEVEL_OPTIONS}
+              onChange={edit(setPressure)}
+            />
+            <SelectField
+              id="sim-driver"
+              label="Primary driver"
+              value={driver}
+              options={PRIMARY_DRIVER_OPTIONS}
+              onChange={edit(setDriver)}
+            />
+            <SelectField
+              id="sim-scenario"
+              label="Scenario to test"
+              value={scenario}
+              options={SCENARIO_OPTIONS}
+              onChange={edit(setScenario)}
+            />
+            <button type="submit" className="simulator__run" disabled={state.status === 'running'}>
+              {state.status === 'running' ? 'Simulating…' : 'Run simulation'}
+            </button>
+          </form>
         )}
 
-        {state.status === 'success' && (
-          <div className="simulator__outcome">
-            {state.response.conflictFlags.length > 0 && (
-              <div role="alert" className="simulator__conflict">
-                <strong>Inputs flagged for review</strong>
+        <div className="simulator__result" aria-live="polite">
+          {state.status === 'running' && <p role="status">Running the simulation…</p>}
+
+          {state.status === 'error' && (
+            <div role="alert" className="simulator__error">
+              <p>Simulation failed: {state.message}</p>
+            </div>
+          )}
+
+          {state.status === 'success' && (
+            <div className="simulator__outcome">
+              {state.response.conflictFlags.length > 0 && (
+                <div role="alert" className="simulator__conflict">
+                  <strong>Inputs flagged for review</strong>
+                  <ul>
+                    {state.response.conflictFlags.map((flag) => (
+                      <li key={flag}>{flag}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <div className="simulator__shift">
+                <span className="simulator__pill" data-level={levelPalette(state.input.currentPressureLevel)}>
+                  Now: {state.input.currentPressureLevel}
+                </span>
+                <span aria-hidden="true">→</span>
+                <span
+                  className="simulator__pill"
+                  data-level={levelPalette(state.response.projection.projected_pressure_level)}
+                  data-testid="projected-level"
+                >
+                  Projected: {state.response.projection.projected_pressure_level}
+                </span>
+                <span className="simulator__change" data-testid="pressure-change">
+                  {state.response.projection.pressure_change}
+                </span>
+              </div>
+
+              <p className="simulator__confidence">
+                Model confidence: {Math.round(state.response.projection.confidence * 100)}%
+              </p>
+
+              <h3>Assumptions</h3>
+              {state.response.projection.key_assumptions.length === 0 ? (
+                <p className="simulator__empty">The model listed no assumptions.</p>
+              ) : (
                 <ul>
-                  {state.response.conflictFlags.map((flag) => (
-                    <li key={flag}>{flag}</li>
+                  {state.response.projection.key_assumptions.map((assumption) => (
+                    <li key={assumption}>{assumption}</li>
                   ))}
                 </ul>
-              </div>
-            )}
+              )}
 
-            <div className="simulator__shift">
-              <span className="simulator__pill" data-level={levelPalette(state.input.currentPressureLevel)}>
-                Now: {state.input.currentPressureLevel}
-              </span>
-              <span aria-hidden="true">→</span>
-              <span
-                className="simulator__pill"
-                data-level={levelPalette(state.response.projection.projected_pressure_level)}
-                data-testid="projected-level"
-              >
-                Projected: {state.response.projection.projected_pressure_level}
-              </span>
-              <span className="simulator__change" data-testid="pressure-change">
-                {state.response.projection.pressure_change}
-              </span>
+              <p className="simulator__meta">
+                Logged as transaction {state.response.transactionId} · {state.response.attempts}{' '}
+                {state.response.attempts === 1 ? 'attempt' : 'attempts'}
+              </p>
             </div>
-
-            <p className="simulator__confidence">
-              Model confidence: {Math.round(state.response.projection.confidence * 100)}%
-            </p>
-
-            <h3>Assumptions</h3>
-            {state.response.projection.key_assumptions.length === 0 ? (
-              <p className="simulator__empty">The model listed no assumptions.</p>
-            ) : (
-              <ul>
-                {state.response.projection.key_assumptions.map((assumption) => (
-                  <li key={assumption}>{assumption}</li>
-                ))}
-              </ul>
-            )}
-
-            <p className="simulator__meta">
-              Logged as transaction {state.response.transactionId} · {state.response.attempts}{' '}
-              {state.response.attempts === 1 ? 'attempt' : 'attempts'}
-            </p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </section>
   );

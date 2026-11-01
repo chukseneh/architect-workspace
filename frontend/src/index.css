@@ -1,8 +1,128 @@
+/* App-wide theme: one dark palette for the executive board view. The
+   dashboard and simulator stylesheets read these tokens rather than each
+   declaring their own, so the two panels cannot drift apart. Status is never
+   colour-only anywhere: every coloured badge also carries its level as text
+   (WCAG 2.1 AA, root CLAUDE.md's design rules). */
+
 :root {
-  color-scheme: light dark;
-  font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+  font: 16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --app-bg: #0a111e;
+  --surface: #111a2b;
+  --surface-raised: #16223a;
+  --border: #22304a;
+  --border-strong: #2f4163;
+  --text: #e9eef7;
+  --text-muted: #9fb0c8;
+  --text-faint: #7d8ba3;
+  --accent: #5cb8ff;
+  --accent-ink: #04121f;
+  --focus: #ffffff;
+
+  --lvl-1-strip: #34c38f; --lvl-1-bg: rgba(52, 195, 143, 0.12); --lvl-1-text: #8ee6c1;
+  --lvl-2-strip: #e6b84a; --lvl-2-bg: rgba(230, 184, 74, 0.12); --lvl-2-text: #f2d68f;
+  --lvl-3-strip: #f08a3c; --lvl-3-bg: rgba(240, 138, 60, 0.13); --lvl-3-text: #ffc28f;
+  --lvl-4-strip: #ef5b5b; --lvl-4-bg: rgba(239, 91, 91, 0.14); --lvl-4-text: #ffb0ab;
+  --lvl-0-strip: #7d8aa0; --lvl-0-bg: rgba(125, 138, 160, 0.14); --lvl-0-text: #c6cfdc;
 }
+
+/* Level palette, applied via data-level on any element that needs it. */
+[data-level='1'] { --strip: var(--lvl-1-strip); --tint: var(--lvl-1-bg); --ink: var(--lvl-1-text); }
+[data-level='2'] { --strip: var(--lvl-2-strip); --tint: var(--lvl-2-bg); --ink: var(--lvl-2-text); }
+[data-level='3'] { --strip: var(--lvl-3-strip); --tint: var(--lvl-3-bg); --ink: var(--lvl-3-text); }
+[data-level='4'] { --strip: var(--lvl-4-strip); --tint: var(--lvl-4-bg); --ink: var(--lvl-4-text); }
+[data-level='0'] { --strip: var(--lvl-0-strip); --tint: var(--lvl-0-bg); --ink: var(--lvl-0-text); }
 
 body {
   margin: 0;
+  background: var(--app-bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- App shell ---------- */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(10, 17, 30, 0.92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header__inner {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0.9rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.app-header__brand { display: flex; align-items: center; gap: 0.85rem; min-width: 0; }
+
+.app-header__mark {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.app-header__eyebrow {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  line-height: 1.25;
+}
+
+.app-header__badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  color: var(--lvl-2-text);
+  background: var(--lvl-2-bg);
+  border: 1px solid var(--lvl-2-strip);
+  white-space: nowrap;
+}
+
+.app-main { padding-bottom: 3rem; }
+
+/* Shared section heading used by both panels. */
+.section-label {
+  margin: 0 0 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
