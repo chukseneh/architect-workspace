@@ -419,3 +419,9 @@
   - Session: CC-20261104-h8oo
   - What changed: In `docs/presentation/visual-5min/`, the user's values replace the "not supplied" placeholders. Owner and presenter (Chukwuemeka Eneh) are on the title slide and in the notes. The audience ("understand what changed, not watch software run") and purpose ("convince the build works") are written into the speaker notes and rehearsal checklist, with a new purpose-check rehearsal step. The demo runbook now states there's no live demo in the talk.
   - Verification: grep finds no remaining "not supplied" text in the folder; user supplied the values.
+
+- [x] Presentation follow-up: final Q&A answers where the learner has no further source
+  - Date: 2026-11-04
+  - Session: CC-20261104-h8oo
+  - What changed: In `docs/presentation/visual-5min/`, the three "Needs your input" Q&A items (source of the three-hour baseline, forecast accuracy, NHS approvals) are replaced with final, honest wording: a stated assumption, not yet measured, and not started. The slide-1 note now says the diagram is deliberate.
+  - Verification: user confirmed they have no other sources ("go with your recommendation"); grep finds no remaining "Needs your input" in the folder.

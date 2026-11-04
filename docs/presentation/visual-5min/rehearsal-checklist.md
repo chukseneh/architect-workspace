@@ -88,14 +88,15 @@ because without it I can't time a real decision.
 Three hours is the baseline written into my project requirements, REQ-014. I haven't timed a real team.
 What I've measured is the system's part: 13.1 seconds for five regions in the log you saw, and 19.7
 seconds for twenty once. The person's end-to-end time is what the timed trial would measure.
-**⚠ Needs your input:** if you have a real-world source for the three hours (an interview, a published
-report), cite it. Otherwise keep saying "my project brief".
+*Final wording:* there's no outside source for the three hours, so always say "my project brief puts it
+at about three hours". If someone pushes, say: "It's the starting assumption in my requirements. The
+timed trial on my last slide is how I'd replace it with a measured number."
 
 **4. "How accurate are the forecasts?"**
-**⚠ Needs your input. Don't improvise a number.** There is no accuracy measurement against real outcomes
-in the project material. Grounded answer: "I haven't measured accuracy against real outcomes. That needs
-live data. Each forecast is logged, and figures it isn't sure of are flagged for a person rather than
-used quietly."
+"I haven't measured accuracy yet. That needs live data to compare the forecasts against, and so far
+it's only run on sample data. What I can show is that each forecast is logged, and figures it isn't
+sure of are flagged for a person rather than used quietly. Measuring accuracy would come with the
+trial." **Never give a percentage.** There isn't one.
 
 **5. "Can the audit log really not be tampered with?"**
 Each entry carries a fingerprint of the one before it, so an edit breaks the chain and shows up when the
@@ -105,9 +106,10 @@ log was deliberately not rewritten, because rewriting it would defeat the point.
 starting a fresh log is a pending decision.
 
 **Spare: "What about data protection and clinical safety approvals?"**
-**⚠ Needs your input.** The project material shows input validation at every entry point, no
-patient-level data, and an explicit bar on clinical decisions (REQ-018). It says nothing about formal
-NHS approvals (DSPT, DCB0129, DPIA), so say "not started yet" unless you know otherwise.
+"Those haven't started yet. It's a prototype on sample data, with no patient-level data in it. What's
+built in already is the groundwork those reviews look for: every input checked before it's used, a bar
+on clinical decisions, and an audit trail of every step. The formal approvals would come before any
+pilot with real data."
 
 ## Shortened run order (when time is cut)
 

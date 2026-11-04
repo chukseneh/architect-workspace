@@ -54,9 +54,8 @@ see that no line reaches them.
 > requirements, not something I've timed.
 
 - Say "my project brief puts that at". Never say "it takes". The badge on screen says *not measured*.
-- This slide is a **diagram, not a screenshot**. A real photo or screenshot of the current state
-  (a whiteboard, a spreadsheet, an email chain) would be stronger. **Needs your input:** if you have
-  one you're allowed to show, swap it in.
+- This slide is a **diagram, not a screenshot**, and that's deliberate. There's no real picture of
+  the current process to show, and a diagram is honest about that.
 - **Transition →** "So here's the same decision, before and after."
 
 ## Slide 2 · Before and after: 0:40–1:40
