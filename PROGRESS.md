@@ -430,5 +430,5 @@
   - Date: 2026-12-25
   - Session: CC-20261225-0ecb
   - What changed: Added `.github/workflows/claude.yml`, adapted from the `anthropics/claude-code-action` example, authenticating with the `CLAUDE_CODE_OAUTH_TOKEN` secret and capped at 20 minutes.
-  - Verification: YAML parses locally. Not yet run on GitHub.
+  - Verification: YAML parses with js-yaml. Not yet run on GitHub.
   - Notes: Inactive until merged into `main` and the secret is added. No session HTML report: `scripts/generateSessionChangelog.js` doesn't exist in this repo.
