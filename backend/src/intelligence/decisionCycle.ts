@@ -183,7 +183,10 @@ export async function runDecisionCycle(options: DecisionCycleOptions): Promise<D
   stepTimings.push({ step: "predictions", durationMs: Date.now() - predictionsStart });
 
   const totalDurationMs = Date.now() - overallStart;
-  const withinBudget = totalDurationMs <= budgetMs;
+  // Strictly under: REQ-014 says "under 1 hour", so a run that takes exactly
+  // the budget is a breach. (`<=` also made a 0ms-budget run on a fast machine
+  // count as within budget, which made the over-budget tests flaky in CI.)
+  const withinBudget = totalDurationMs < budgetMs;
 
   // REQ-014 compliance is checked on every run, not assumed. An over-budget
   // run still returns its predictions (they are valid, just late; discarding
@@ -244,7 +247,7 @@ export async function runDecisionCycle(options: DecisionCycleOptions): Promise<D
         source,
         totalDurationMs,
         budgetMs,
-        withinBudget: totalDurationMs <= budgetMs,
+        withinBudget: totalDurationMs < budgetMs,
         stepTimings,
         sourceTransactionId,
       },
