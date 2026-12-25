@@ -425,3 +425,10 @@
   - Session: CC-20261104-h8oo
   - What changed: In `docs/presentation/visual-5min/`, the three "Needs your input" Q&A items (source of the three-hour baseline, forecast accuracy, NHS approvals) are replaced with final, honest wording: a stated assumption, not yet measured, and not started. The slide-1 note now says the diagram is deliberate.
   - Verification: user confirmed they have no other sources ("go with your recommendation"); grep finds no remaining "Needs your input" in the folder.
+
+- [x] CI: add the `@claude` mention workflow
+  - Date: 2026-12-25
+  - Session: CC-20261225-0ecb
+  - What changed: Added `.github/workflows/claude.yml`, adapted from the `anthropics/claude-code-action` example, authenticating with the `CLAUDE_CODE_OAUTH_TOKEN` secret and capped at 20 minutes.
+  - Verification: YAML parses locally. Not yet run on GitHub.
+  - Notes: Inactive until merged into `main` and the secret is added. No session HTML report: `scripts/generateSessionChangelog.js` doesn't exist in this repo.
