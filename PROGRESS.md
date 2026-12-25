@@ -445,3 +445,9 @@
   - Session: CC-20261225-1mhj
   - What changed: `.github/workflows/claude-pr-review.yml` now passes `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` instead of `anthropic_api_key`.
   - Verification: Not yet verified, so left unchecked. The repo had 0 Actions secrets when this was committed; needs the secret added and a successful review run on a PR opened after the workflow is on `main`.
+
+- [ ] TEST ONLY, do not merge: flawed sample file to exercise the Claude PR review
+  - Date: 2026-12-25
+  - Session: CC-20261225-1mhj
+  - What changed: Added `backend/src/services/reviewTestExample.ts` with deliberate defects (divide by zero on empty input, silent catch, unvalidated parse, no test).
+  - Verification: None; this branch exists only to watch the review and is to be closed unmerged.
