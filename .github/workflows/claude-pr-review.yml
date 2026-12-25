@@ -70,7 +70,7 @@ jobs:
       - name: Review with Claude Code
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Reruns on new pushes update one comment instead of adding new ones.
           use_sticky_comment: true
           prompt: |

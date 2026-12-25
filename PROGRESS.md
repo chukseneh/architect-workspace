@@ -439,3 +439,9 @@
   - What changed: `backend/src/intelligence/decisionCycle.ts` now treats a run as within budget only when `totalDurationMs < budgetMs` (was `<=`), in both the success path and the failure path. This matches REQ-014's "under 1 hour". The old check let a 0ms-budget run on a fast machine count as within budget, so two STORY-010 over-budget tests failed on GitHub's runners but passed locally.
   - Verification: Clean rebuild plus `npm --prefix backend test`: 249 tests, 248 pass, 0 fail, 1 skipped (tsc passes as part of the test script). `decisionCycle.test.js` run 10 times in a row: 0 failures each time. Before the fix, CI run 51698047097 failed exactly these two tests.
   - Notes: Behaviour changes only at exact equality (duration == budget is now a breach). The HTTP route already rejects non-positive budgets (`z.number().int().positive()`), so 0ms budgets come only from tests. No test change was needed: the existing budget-0 tests are now deterministic.
+
+- [ ] PR review workflow: authenticate with the Claude subscription token
+  - Date: 2026-12-25
+  - Session: CC-20261225-1mhj
+  - What changed: `.github/workflows/claude-pr-review.yml` now passes `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` instead of `anthropic_api_key`.
+  - Verification: Not yet verified, so left unchecked. The repo had 0 Actions secrets when this was committed; needs the secret added and a successful review run on a PR opened after the workflow is on `main`.
