@@ -426,12 +426,12 @@
   - What changed: In `docs/presentation/visual-5min/`, the three "Needs your input" Q&A items (source of the three-hour baseline, forecast accuracy, NHS approvals) are replaced with final, honest wording: a stated assumption, not yet measured, and not started. The slide-1 note now says the diagram is deliberate.
   - Verification: user confirmed they have no other sources ("go with your recommendation"); grep finds no remaining "Needs your input" in the folder.
 
-- [ ] CI workflow: tests, lint and Claude Code review on every pull request
+- [x] CI workflow: tests, lint and Claude Code review on every pull request
   - Date: 2026-12-25
   - Session: CC-20261225-1mhj
   - What changed: Added `.github/workflows/claude-pr-review.yml` (commit 6a34922, PR #1). Job "Tests and lint" runs `npm test` for backend and frontend plus frontend lint on Node 24. Job "Claude code review" runs `anthropics/claude-code-action@v1` with a read-only tool allowlist, is given the CI result, and posts inline comments plus one sticky summary.
-  - Verification: Partial, so left unchecked. CI run 51698047097 on PR #1 executed the workflow: "Tests and lint" ran and caught a flaky backend test (fixed in the entry below); "Claude code review" failed as expected with "Claude Code is not installed on this repository". Open until the Claude GitHub App and `ANTHROPIC_API_KEY` secret are added (user step) and a review completes on a PR opened after this workflow is on `main`.
-  - Notes: The action only trusts a workflow file that already exists on the default branch, so PR #1 itself can never get a successful review. The test PR has to come after the merge.
+  - Verification: PR #1 merged 2026-12-25; review run 51720063251 on test PR #2 passed both jobs and claude[bot] posted 2 inline comments and a summary.
+  - Notes: The action only trusts a workflow file that already exists on the default branch, so the first real review had to come after the merge.
 
 - [x] Fix flaky REQ-014 budget check in the decision cycle (`<=` → `<`)
   - Date: 2026-12-25
@@ -440,8 +440,15 @@
   - Verification: Clean rebuild plus `npm --prefix backend test`: 249 tests, 248 pass, 0 fail, 1 skipped (tsc passes as part of the test script). `decisionCycle.test.js` run 10 times in a row: 0 failures each time. Before the fix, CI run 51698047097 failed exactly these two tests.
   - Notes: Behaviour changes only at exact equality (duration == budget is now a breach). The HTTP route already rejects non-positive budgets (`z.number().int().positive()`), so 0ms budgets come only from tests. No test change was needed: the existing budget-0 tests are now deterministic.
 
-- [ ] PR review workflow: authenticate with the Claude subscription token
+- [x] PR review workflow: authenticate with the Claude subscription token
   - Date: 2026-12-25
   - Session: CC-20261225-1mhj
   - What changed: `.github/workflows/claude-pr-review.yml` now passes `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` instead of `anthropic_api_key`.
-  - Verification: Not yet verified, so left unchecked. The repo had 0 Actions secrets when this was committed; needs the secret added and a successful review run on a PR opened after the workflow is on `main`.
+  - Verification: PR #1 merged 2026-12-25; review run 51720063251 on test PR #2 passed both jobs and claude[bot] posted 2 inline comments and a summary.
+
+- [ ] `/status-report` command and report-formatting hook
+  - Date: 2026-12-27
+  - Session: CC-20261225-1mhj
+  - What changed: Added `.claude/commands/status-report.md`, `.claude/hooks/format_status_report.py` and a `PostToolUse` entry in `.claude/settings.json` that runs the formatter on saved status reports.
+  - Verification: Partial, so left unchecked. The hook script passed a direct pipe test (tables aligned, header row repaired, no change on a second run, other files ignored). Not yet observed firing automatically inside Claude Code.
+  - Notes: Changes under `.claude/` need DRI review before merge.
