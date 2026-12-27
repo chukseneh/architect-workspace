@@ -10,6 +10,19 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/format_status_report.py\"",
+            "timeout": 15,
+            "statusMessage": "Formatting status report..."
+          }
+        ]
+      }
     ]
   }
 }
